@@ -215,6 +215,8 @@ $("input").addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key==="En
 $("btnBoard").onclick=board; $("boardClose").onclick=()=>$("mBoard").classList.remove("on");
 $("optShare").onchange=e=>{SHARE=e.target.checked;try{localStorage.setItem(OPT,SHARE?"1":"0")}catch(x){}};
 $("endAgain").onclick=()=>{$("mEnd").classList.remove("on");newRound();snap();window.scrollTo({top:0,behavior:"smooth"})};
+/* 只剩一款遊戲時，「換一款」會換回自己，所以藏起來 */
+if(GAMES.length<2)$("endNextGame").style.display="none";
 $("endNextGame").onclick=()=>{$("mEnd").classList.remove("on");
  const i=GAMES.findIndex(g=>g.id===G.id);setGame(GAMES[(i+1)%GAMES.length].id);
  window.scrollTo({top:0,behavior:"smooth"});snap()};
