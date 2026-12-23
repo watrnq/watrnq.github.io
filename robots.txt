@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# 這份管整個 watrnq.github.io，包含 /writing-arena/ 底下所有頁面。
+# 要調整索引範圍改這裡，不是改 writing-arena/ 裡面。
+# Sitemap 等 Hugo 遷移後產生，屆時在這裡加一行 Sitemap: 指向它。

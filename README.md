@@ -1,75 +1,76 @@
-# 寫作擂台
+# Writing Arena 寫作擂台
 
-媒體識讀取向的中文寫作小遊戲。純靜態，無建置步驟。
+Short Chinese-writing games about media literacy. Static site, no build step.
 
 → **https://watrnq.github.io/writing-arena/**
 
-每款遊戲給一則平凡素材，玩家改寫，規則引擎同時給兩個分數：**吸引力**和**真實性**。浮誇手法確實會讓吸引力變高（現實就是如此），送出後再攤開拆解玩家用了哪些操弄手法、每一招對讀者做了什麼。
+Each game hands the player a mundane piece of source material and asks them to rewrite it. A rule engine then returns two separate scores: **Appeal** and **Truth**. Overblown techniques really do push Appeal up — that is how the real world works — and after submitting, a breakdown panel opens up exactly which manipulation techniques the player used and what each one does to a reader's brain.
 
-目前兩款：
+Two games so far:
 
-- **標題農場練習室** — 把平凡素材寫成最吸睛的標題
-- **八股文大平台** — 把一句大白話膨脹成最空洞的官腔
+- **標題農場練習室** (Clickbait Workshop) — turn plain material into the most tempting headline possible
+- **八股文大平台** (Officialese Factory) — inflate one plain sentence into the emptiest bureaucratic prose possible
 
-## 設計
+## Design
 
-總分刻意拆成兩個互不相干的數字。浮誇詞會拉高吸引力、拉低真實性，兩者的落差本身就是教材 —— 玩家堆滿農場用語會拿到高分，然後被告知剛才用了哪五個手法。
+The total score is deliberately split into two unrelated numbers. Inflated wording raises Appeal and lowers Truth, and the gap between them is itself the lesson: a player who piles on clickbait vocabulary will score high, and is then shown which five techniques they just used.
 
-「題材辨識度」是閘門而非加分項：看不出在講什麼題材的標題，吸引力會被打折。真實的農場標題一定會講出題材。
+**Topic recognizability** is a gate, not a bonus. A headline that doesn't reveal what it is actually about has its Appeal discounted. Real clickbait always names its subject.
 
-評分全部在瀏覽器裡用規則引擎計算，沒有 AI、不連線、不送出。規則是人工設計的詞庫與句型偵測，會有誤判 —— 但誤判是透明的，「手法拆解」會直接指出是哪個詞觸發的。
+All scoring runs in the browser on a rule engine. No AI, no network calls, nothing is sent anywhere. The rules are hand-built lexicons and sentence-pattern detectors, so they do misfire — but the misfires are transparent: the breakdown panel points at the exact word that triggered each verdict.
 
-## 檔案結構
+## File layout
 
 ```
-index.html              頁面骨架與全部 CSS
-config.js               選用的統計後端設定，留空則為本機模式
-js/engine.js            共用工具：詞彙比對、題材辨識、懸念句型偵測
-js/game-clickbait.js    標題農場練習室：詞庫、評分、評審、48 則題庫
-js/game-baguwen.js      八股文大平台：詞庫、評分、評審、14 則題庫
-js/app.js               狀態、畫面、統計、排行榜、事件綁定
-privacy.html            隱私權政策
-about.html              說明頁
+index.html              Page skeleton and all CSS
+config.js               Optional stats backend; leave blank for local mode
+js/engine.js            Shared helpers: lexicon matching, topic recognition,
+                        curiosity-gap pattern detection
+js/game-clickbait.js    Clickbait Workshop: lexicon, scoring, judges, 48 prompts
+js/game-baguwen.js      Officialese Factory: lexicon, scoring, judges, 14 prompts
+js/app.js               State, views, stats, leaderboard, event binding
+privacy.html            Privacy policy
+about.html              About page
 ```
 
-載入順序固定為 `config.js` → `engine.js` → 各遊戲 → `app.js`，寫在 `index.html` 裡。
+Load order is fixed in `index.html`: `config.js` → `engine.js` → each game → `app.js`.
 
-## 本機執行
+## Running locally
 
-沒有建置步驟，但不能用 `file://` 開（`fetch` 與模組載入會被擋）。起一個靜態伺服器即可：
+There is no build step, but `file://` will not work (`fetch` and module loading are blocked). Any static server will do:
 
 ```
 python3 -m http.server 8000
 ```
 
-然後開 http://localhost:8000/
+Then open http://localhost:8000/
 
-`config.js` 留空時遊戲會以本機模式運作，分數只存在瀏覽器的 localStorage，功能完全正常。
+With `config.js` left blank the games run in local mode: scores live only in the browser's localStorage and everything still works.
 
-## 新增一款遊戲
+## Adding a game
 
-1. 複製 `js/game-baguwen.js` 當範本，改成 `js/game-<id>.js`
-2. 檔案結尾用 `(window.GAMES=window.GAMES||[]).push({...})` 註冊
-3. 在 `index.html` 的 `app.js` **之前**加一行 `<script src="./js/game-<id>.js"></script>`
+1. Copy `js/game-baguwen.js` as a template and rename it to `js/game-<id>.js`
+2. Register it at the end of the file with `(window.GAMES=window.GAMES||[]).push({...})`
+3. Add one `<script src="./js/game-<id>.js"></script>` line in `index.html`, **before** `app.js`
 
-遊戲物件需要：
+A game object needs:
 
-| 欄位 | 說明 |
+| Field | Description |
 |---|---|
-| `id` | 英數代號，統計資料以此為鍵，取了就不要改 |
-| `name` / `tag` / `icon` | 顯示用名稱、一句話說明、emoji |
-| `goal` | 開頭那段說明這款在比什麼 |
-| `ask` | 輸入框的 placeholder |
-| `aura` | 兩個 CSS 顏色，決定背景光暈 |
-| `quads` | 四象限稱號：`both` / `appeal` / `truth` / `none` |
-| `parLabel` / `altLabel` | 兩則參考範例的標籤 |
-| `topics` | 題庫，每則需 `c`(分類) `b`(素材) `f`(題型) `d`(難度1-3) `h`(提示) `p`(範例) `k`(對照範例) |
-| `score(text, topic)` | 回傳 `{appeal, truth, parts, tparts, tricks, judges, tips, good, bad, foot}` |
+| `id` | Alphanumeric slug. Stats are keyed on it — once chosen, never change it |
+| `name` / `tag` / `icon` | Display name, one-line description, emoji |
+| `goal` | The opening blurb explaining what this game is a contest in |
+| `ask` | Placeholder text for the input box |
+| `aura` | Two CSS colours driving the background glow |
+| `quads` | Quadrant titles: `both` / `appeal` / `truth` / `none` |
+| `parLabel` / `altLabel` | Labels for the two reference examples |
+| `topics` | Prompt bank; each entry needs `c` (category), `b` (material), `f` (prompt type), `d` (difficulty 1–3), `h` (hint), `p` (honest example), `k` (contrast example) |
+| `score(text, topic)` | Returns `{appeal, truth, parts, tparts, tricks, judges, tips, good, bad, foot}` |
 
-各遊戲題庫末端有 `WEEKLY-INSERT-<id>` 註解標記，新題插在標記上方。
+Each prompt bank ends with a `WEEKLY-INSERT-<id>` comment marker; new prompts go above the marker.
 
-改動評分邏輯後請跑校準：對全題庫的 `p`（誠實版）與 `k`（對照版）算分，確認兩組的分布沒有重疊到失去教學意義。
+After changing any scoring logic, run the calibration pass: score every prompt's `p` (honest version) and `k` (contrast version) across the whole bank, and confirm the two distributions have not overlapped so far that the teaching point is lost.
 
-## 隱私
+## Privacy
 
-玩家寫的內容預設**不會上傳**，只留在自己瀏覽器的 localStorage。只有在玩家主動勾選「讓我的最佳作品出現在公開排行榜」之後，該則作品才會被儲存並公開顯示。詳見 `privacy.html`。
+What players write is **not uploaded** by default; it stays in their own browser's localStorage. An entry is only stored and shown publicly after the player actively ticks "show my best work on the public leaderboard". See `privacy.html` for details.
