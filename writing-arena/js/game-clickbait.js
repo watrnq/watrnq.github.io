@@ -114,7 +114,10 @@ function score1(raw,q){
  if(hy.length)tricks.push({n:"絕對化保證",e:"「"+hy[0]+"」消滅了例外，你就不會去想反例。這類詞幾乎不可能為真。",lv:"hard"});
  if(ur.length)tricks.push({n:"急迫與稀缺",e:"「"+ur[0]+"」壓縮你的思考時間，讓你先動作再想。",lv:"hard"});
  if(au.length)tricks.push({n:"對號入座",e:"「"+au[0]+"」把一件泛泛的事講成跟你有關，你就會覺得非讀不可。",lv:"soft"});
- if(open)tricks.push({n:"未完成句",e:"句子停在沒講完的地方。未完成的事會一直佔著記憶，這叫蔡格尼效應。",lv:"soft"});
+ /* 261223 r3 更正：原本寫「蔡格尼效應」，但 Ghibellini & Meier (2025) 的 59 篇
+    後設分析把它打到 dz=0.15。該引的是 Ovsiankina 效應（被中斷的任務約 67% 會被接回去），
+    而且機制更貼切 —— 那講的就是「回去把它做完」，正是點進去這個動作。 */
+ if(open)tricks.push({n:"未完成句",e:"句子停在沒講完的地方。被打斷的事情會讓人想回頭把它做完，這個傾向叫 Ovsiankina 效應。",lv:"soft"});
  if(digit&&so.length)tricks.push({n:"數字＋出處",e:"有數字也有來源（"+so[0]+"），讀者可以去查證。這是正當的。",lv:"good"});
  else if(digit)tricks.push({n:"無出處數字",e:"沒有說明數字哪裡來。大腦會把看起來精確的數字當成事實。",lv:"soft"});
  if(nn.length||pl.length||quote)tricks.push({n:"可驗證細節",e:"具體的人、地點或引述讓讀者能自己判斷真假。這是正當的。",lv:"good"});
