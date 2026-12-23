@@ -278,7 +278,12 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 <p style="color:#5c4c73;font-size:12px;text-align:center;margin:0">評分由本機規則引擎計算。分數是遊戲設計，不是真實流量或文筆的保證。</p>
 </div>
 
+<!-- 261223 r4b 載入順序：config → engine → tricks → pack → 遊戲 → app
+     tricks 是跨語域手法層，pack 是語域×文類包（詞庫＋題庫＋評審台詞）。
+     中國版／美國版＝再加一個 pack-cn-headline.js，不改前面任何一份。 -->
 <script src="./js/engine.js"></script>
+<script src="./js/tricks.js"></script>
+<script src="./js/pack-tw-headline.js"></script>
 <script src="./js/game-clickbait.js"></script>
 <!-- 八股文大師（baguwen）r2 退回未完成：題庫僅 14 題、評分未經語料校準。
      重做完成前不載入，因此不會出現在卡片列與輪播。檔案保留在 js/ 下。 -->
