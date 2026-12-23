@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>寫作擂台</title>
-<meta name="claude:search" content="一個每週更新的中文寫作小遊戲平台。目前有兩款目標相反的遊戲：標題農場練習室要把平凡素材寫成最吸睛的標題，八股文大平台要把一句大白話膨脹成最空洞的官腔廢話。各自有獨立的規則評分引擎、評審團、稱號和題庫，並顯示全站參與人數與分數分布。類似標題黨訓練營、廢話生成練習、寫作擂台。">
+<meta name="claude:search" content="一個每週更新的中文寫作小遊戲平台。目前上線的是狗血記者就是我：把平凡素材寫成最吸睛的標題，送審後攤開你用了哪幾招在操弄讀者。有獨立的規則評分引擎、評審團、稱號和題庫，並顯示全站參與人數與分數分布。類似標題黨訓練營、媒體識讀練習、寫作擂台。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -280,7 +280,9 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 
 <script src="./js/engine.js"></script>
 <script src="./js/game-clickbait.js"></script>
-<script src="./js/game-baguwen.js"></script>
+<!-- 八股文大師（baguwen）r2 退回未完成：題庫僅 14 題、評分未經語料校準。
+     重做完成前不載入，因此不會出現在卡片列與輪播。檔案保留在 js/ 下。 -->
+<!-- <script src="./js/game-baguwen.js"></script> -->
 <script src="./js/app.js"></script>
 </body>
 </html>
