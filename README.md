@@ -6,10 +6,11 @@ Short Chinese-writing games about media literacy. Static site, no build step.
 
 Each game hands the player a mundane piece of source material and asks them to rewrite it. A rule engine then returns two separate scores: **Appeal** and **Truth**. Overblown techniques really do push Appeal up — that is how the real world works — and after submitting, a breakdown panel opens up exactly which manipulation techniques the player used and what each one does to a reader's brain.
 
-Two games so far:
+One game is live:
 
-- **標題農場練習室** (Clickbait Workshop) — turn plain material into the most tempting headline possible
-- **八股文大平台** (Officialese Factory) — inflate one plain sentence into the emptiest bureaucratic prose possible
+- **狗血記者就是我** (Clickbait Workshop, id `clickbait`) — turn plain material into the most tempting headline possible
+
+**八股文大師** (Officialese Factory, id `baguwen`) was pulled back to unfinished: its prompt bank was too thin and its scoring had never been calibrated against real material. Its files are still in the tree and its URL still resolves, but the entry page does not list it.
 
 ## Design
 
@@ -21,19 +22,26 @@ All scoring runs in the browser on a rule engine. No AI, no network calls, nothi
 
 ## File layout
 
+This repository is the GitHub Pages **user site** for `watrnq.github.io`, so the repository root is the root of the whole subdomain, and the arena lives in a subfolder.
+
 ```
-index.html              Page skeleton and all CSS
-config.js               Optional stats backend; leave blank for local mode
-js/engine.js            Shared helpers: lexicon matching, topic recognition,
-                        curiosity-gap pattern detection
-js/game-clickbait.js    Clickbait Workshop: lexicon, scoring, judges, 48 prompts
-js/game-baguwen.js      Officialese Factory: lexicon, scoring, judges, 14 prompts
-js/app.js               State, views, stats, leaderboard, event binding
-privacy.html            Privacy policy
-about.html              About page
+index.html                  Root: personal landing page
+robots.txt                  Root: governs the whole subdomain, the arena included
+writing-arena/              The arena itself
+  index.html                Page skeleton and all CSS
+  config.js                 Optional stats backend; leave blank for local mode
+  js/engine.js              Shared helpers: lexicon matching, topic recognition,
+                            curiosity-gap pattern detection
+  js/game-clickbait.js      Clickbait Workshop: lexicon, scoring, judges, 48 prompts
+  js/game-baguwen.js        Officialese Factory: lexicon, scoring, judges, 14 prompts
+  js/app.js                 State, views, stats, leaderboard, event binding
+  privacy.html              Privacy policy
+  about.html                About page
 ```
 
-Load order is fixed in `index.html`: `config.js` → `engine.js` → each game → `app.js`.
+Load order is fixed in `writing-arena/index.html`: `config.js` → `engine.js` → each game → `app.js`.
+
+Root-level files (`robots.txt`, and later `sitemap.xml` and `ads.txt`) apply to the whole host, which is why this is a user site and not a project site: a project site is served under `/writing-arena/` and cannot own those paths.
 
 ## Running locally
 
