@@ -1,0 +1,35 @@
+/* 個人首頁樣式。261223 r5 從根目錄 index.html 的 <style> 搬出來。
+   這一份刻意和 arena.css 不共用：首頁是淺色、系統字、窄欄的個人頁，
+   擂台是深色遊戲介面。合併只會讓兩邊都綁手綁腳。 */
+:root { color-scheme: light dark; }
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto; padding: 48px 24px 80px; max-width: 42rem;
+  font: 16px/1.85 -apple-system, "Noto Sans TC", "PingFang TC",
+        "Microsoft JhengHei", sans-serif;
+  color: #1a1a1a; background: #fcfcfa;
+}
+@media (prefers-color-scheme: dark) {
+  body { color: #e8e6e1; background: #16161a; }
+  a { color: #8ab4f8; }
+  .card { border-color: #333; background: #1d1d22; }
+  footer { border-color: #2a2a30; color: #8a8a92; }
+}
+h1 { font-size: 1.9rem; margin: 0 0 4px; letter-spacing: .02em; }
+.sub { margin: 0 0 40px; color: #777; font-size: .95rem; }
+h2 { font-size: 1.05rem; margin: 40px 0 10px; letter-spacing: .04em; }
+p { margin: 0 0 14px; }
+a { color: #1552b8; }
+.card {
+  display: block; margin: 18px 0; padding: 20px 22px;
+  border: 1px solid #e2e0da; border-radius: 10px; background: #fff;
+  text-decoration: none; color: inherit;
+}
+.card:hover { border-color: #1552b8; }
+.card b { display: block; font-size: 1.1rem; margin-bottom: 6px; }
+.card span { color: #666; font-size: .92rem; }
+@media (prefers-color-scheme: dark) { .card span { color: #9a9aa2; } }
+footer {
+  margin-top: 56px; padding-top: 20px;
+  border-top: 1px solid #e2e0da; color: #888; font-size: .88rem;
+}

@@ -1,0 +1,9 @@
+# Hugo 建置產物。261223 r5 改由 GitHub Actions 建置部署，
+# repo 只放原始檔 —— 產物進 repo 會讓每次 commit 都有一大堆 diff（RULES 第 12 節 e）。
+/public/
+/resources/_gen/
+.hugo_build.lock
+
+# 作業系統與編輯器
+.DS_Store
+Thumbs.db

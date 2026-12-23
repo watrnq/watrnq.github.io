@@ -1,0 +1,32 @@
+{{- /*  個人首頁。刻意不走 baseof —— 這一頁是淺色版型，和擂台共用樣式反而要打架。
+    Hugo 只有在模板使用 {{ define }} 時才會套 baseof，所以這一份是獨立完整的 HTML。
+    根目錄 ＝ 個人首頁 ＋ 全站共用檔案（robots.txt／ads.txt／sitemap.xml），
+    理由見 RULES 第 2 節。  */ -}}
+<!DOCTYPE html>
+<html lang="{{ or site.Language.LanguageCode "zh-Hant-TW" }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ .Title }}</title>
+{{- with or .Description .Params.description }}
+<meta name="description" content="{{ . }}">
+{{- end }}
+<link rel="canonical" href="{{ .Permalink }}">
+{{- with resources.Get "css/home.css" }}
+{{- $css := . | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{- end }}
+</head>
+<body>
+
+<h1>{{ .Title }}</h1>
+<p class="sub">學生。在做一個關於「話術怎麼運作」的小遊戲平台。</p>
+
+{{ .Content }}
+
+<footer>
+  <a href="/writing-arena/privacy/">隱私權政策</a>　·　© 2026 watrnq
+</footer>
+
+</body>
+</html>

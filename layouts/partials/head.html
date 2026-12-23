@@ -1,0 +1,19 @@
+{{- /*  擂台各頁共用的 head。個人首頁（layouts/home.html）不走 baseof，
+    所以不會套到這一份 —— 那一頁是淺色版型，刻意不共用樣式。  */ -}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ if .IsSection }}寫作擂台{{ else }}{{ .Title }}｜寫作擂台{{ end }}</title>
+{{- with or .Description .Params.description }}
+<meta name="description" content="{{ . }}">
+{{- end }}
+{{- with .Params.claude_search }}
+<meta name="claude:search" content="{{ . }}">
+{{- end }}
+<link rel="canonical" href="{{ .Permalink }}">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+{{- /*  Hugo Pipes：指紋掛在檔名上，改了 CSS 使用者才會重抓，沒改就吃快取。  */ -}}
+{{- with resources.Get "css/arena.css" }}
+{{- $css := . | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{- end }}

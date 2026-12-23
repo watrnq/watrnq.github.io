@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="{{ or site.Language.LanguageCode "zh-Hant-TW" }}">
+<head>
+{{ partial "head.html" . }}
+{{ block "head" . }}{{ end }}
+</head>
+<body>
+<div class="wrap">
+{{ partial "arena-header.html" . }}
+{{ block "main" . }}{{ end }}
+{{ partial "ads.html" . }}
+{{ partial "arena-foot.html" . }}
+</div>
+{{ block "scripts" . }}{{ end }}
+</body>
+</html>

@@ -1,0 +1,57 @@
+# 261223 r5：Hugo 遷移之後改由 Actions 建置部署。
+# Pages 的 Source 必須設成「GitHub Actions」，不是 main /(root) ——
+# 沒改設定的話這個 workflow 會跑成功但站台不會更新。見 RULES 第 9 節。
+#
+# 建置失敗時站台不會更新，但舊版仍然在線上，不會變 404。
+name: Build and deploy Hugo site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同時只跑一個部署；排隊中的舊 run 直接取消。
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # extended 版才有 Sass；版本釘死，不要用 latest，
+      # 否則某天 Hugo 改了模板查找規則會無聲壞掉。
+      HUGO_VERSION: 0.152.0
+    steps:
+      - name: Install Hugo
+        run: |
+          curl -sSL -o hugo.deb \
+            "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb"
+          sudo dpkg -i hugo.deb
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Build
+        env:
+          HUGO_ENVIRONMENT: production
+        run: hugo --gc --minify --baseURL "${{ steps.pages.outputs.base_url }}/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./public
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -9,7 +9,8 @@ const L1=PK.lex, UNIT1=PK.UNIT1, NUMS=PK.NUMS, OPEN_S=PK.OPEN_S, OPEN_W=PK.OPEN_
 
 function score1(raw,q){
  const t=raw.trim(), len=CH(t);
- const cS=hits(t,L1.cS),cM=hits(t,L1.cM),em=hits(t,L1.em),au=hits(t,L1.au),ur=hits(t,L1.ur),
+ const cS=hits(t,L1.cS),cM=hits(t,L1.cM),em=hits(t,L1.em),au=hits(t,L1.au),
+       ut=hits(t,L1.ut),us=hits(t,L1.us),
        so=hits(t,L1.so),tw=hits(t,L1.tw),hy=hits(t,L1.hy),pl=hits(t,L1.pl),
        rl=hits(t,L1.rl),ob=hits(t,L1.ob),org=hits(t,L1.org),
        cr=hits(t,L1.cr),crR=hits(t,L1.crR),th=hits(t,L1.th);
@@ -53,7 +54,7 @@ function score1(raw,q){
  const nv=novel(t,(q&&q.b)||"");
  /* 片段裡如果包著已經被標為手法的詞（情緒放大之類），先挖掉再看剩下什麼，
     免得同一個詞在拆解面板上出現兩次。剩不到兩個字的就不值得提。 */
- const lexHit=[].concat(cS,cM,em,au,ur,so,tw,hy,pl,rl,ob,cr,crR,th,vg,gos);
+ const lexHit=[].concat(cS,cM,em,au,ut,us,so,tw,hy,pl,rl,ob,cr,crR,th,vg,gos);
  const nvW=[];
  for(const run of nv.w){
   let parts=[run];
@@ -74,7 +75,10 @@ function score1(raw,q){
 
  /* 情緒張力 /25 */
  let eo=len>=8?7:2;
- eo+=Math.min(em.length*7,15)+Math.min(hyE.length*6,12)+Math.min(ur.length*4,7)+Math.min(au.length*4,7);
+ /* 261223 r5：ur 拆成 ut＋us 之後，這裡刻意合起來算再取上限，
+    不是兩個 Math.min 相加 —— 後者會讓上限從 7 變成 14，等於夾帶一次計分改版。
+    拆招是為了拆解面板講得更準，不是為了改分數。 */
+ eo+=Math.min(em.length*7,15)+Math.min(hyE.length*6,12)+Math.min((ut.length+us.length)*4,7)+Math.min(au.length*4,7);
  if(bangs>=1&&bangs<=2)eo+=3;
  if(tw.length)eo+=4; if(nums>=2)eo+=4;
  if(react)eo+=6; if(threat)eo+=6;
@@ -141,7 +145,8 @@ function score1(raw,q){
  if(cS.length||cM.length)tricks.push(mk("gap",cS[0]||cM[0]));
  if(em.length)tricks.push(mk("emo",em[0]));
  if(hyE.length)tricks.push(mk("absolute",hyE[0]));
- if(ur.length)tricks.push(mk("urgent",ur[0]));
+ if(ut.length)tricks.push(mk("urgentTime",ut[0]));
+ if(us.length)tricks.push(mk("urgentScarce",us[0]));
  if(au.length)tricks.push(mk("you",au[0]));
  if(open)tricks.push(mk("open"));
  if(listicle)tricks.push(mk("listicle",(t.match(LIST1)||[""])[0]));
@@ -170,7 +175,8 @@ function score1(raw,q){
 
  const good=[];
  cS.slice(0,2).forEach(w=>good.push("懸念・"+w)); cM.slice(0,2).forEach(w=>good.push("疑問・"+w));
- em.slice(0,2).forEach(w=>good.push("情緒・"+w)); ur.slice(0,1).forEach(w=>good.push("急迫・"+w));
+ em.slice(0,2).forEach(w=>good.push("情緒・"+w));
+ ut.slice(0,1).forEach(w=>good.push("急迫・"+w)); us.slice(0,1).forEach(w=>good.push("稀缺・"+w));
  if(digit)good.push("具體・數字"); if(unit)good.push("具體・單位"); if(quoteReal)good.push("具體・引述");
  if(au.length)good.push("對號入座・"+au[0]);
  if(named)good.push("可查證・"+org[0]); else if(so.length)good.push("權威轉述・"+so[0]);

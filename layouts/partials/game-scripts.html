@@ -1,0 +1,25 @@
+{{- /*  載入順序由 front matter 決定，不再寫死在 index.html。
+    RULES 第 2 節的順序：config → engine → tricks → pack → 該款遊戲 → app
+
+    為什麼用 fingerprint 而不是 resources.Concat：
+    兩個 <script> 的頂層 const 共用同一個詞法作用域（261223 r4 踩過的坑），
+    合併成一支之後同名宣告一樣是 SyntaxError，所以合併並不會讓問題消失；
+    但合併會讓「哪一支壞了」在瀏覽器主控台看不出來。
+    遊戲檔各自包 IIFE 已經解決衝突，先不合併，保留一支一檔的可讀性。
+
+    front matter：
+      game_id  統計資料的鍵，取了就不要改（RULES 第 2 節）
+      pack     對應 assets/js/pack-<pack>.js
+      live     false ＝ 入口頁不列、不往 Supabase 寫分數，但網址打得開  */ -}}
+{{- $id := .Params.game_id -}}
+{{- $pack := .Params.pack -}}
+<script>window.LIVE={{ if eq .Params.live false }}false{{ else }}true{{ end }};</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+{{- range slice "js/config.js" "js/engine.js" "js/tricks.js" (printf "js/pack-%s.js" $pack) (printf "js/game-%s.js" $id) "js/app.js" }}
+  {{- with resources.Get . }}
+    {{- $s := . | fingerprint }}
+<script src="{{ $s.RelPermalink }}" integrity="{{ $s.Data.Integrity }}"></script>
+  {{- else }}
+    {{- errorf "game-scripts.html：找不到 assets/%s —— 檢查 front matter 的 game_id 與 pack 是不是和檔名對得上" . }}
+  {{- end }}
+{{- end }}

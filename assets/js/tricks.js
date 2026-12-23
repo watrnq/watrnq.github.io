@@ -26,8 +26,18 @@ window.TRICKS={
  absolute:{n:"絕對化保證",ep:"silent",mech:"neutral",hold:"hard",
   e:w=>`「${w}」消滅了例外，你就不會去想反例。這類詞幾乎不可能為真。`},
 
- urgent:{n:"急迫與稀缺",ep:"silent",mech:"compress",
+ /* 261223 r5：原本的 urgent（急迫與稀缺）拆成兩招（待判斷 I 定案）。
+    統計資料不受影響 —— Supabase 的 players.g[<遊戲 id>] 只存
+    plays／sum／best／hist／bestText／bestQ，招式代碼從來沒有進過統計。
+
+    兩招的 mech 都先維持 compress，分級不變（仍是 hard）。
+    數量稀缺壓縮的其實是「判斷餘裕」而不是「思考時間」，
+    那正是待判斷 G 的第三條路要放寬的語意 —— G 沒拍板之前不自作主張。 */
+ urgentTime:{n:"時間急迫",ep:"silent",mech:"compress",
   e:w=>`「${w}」壓縮你的思考時間，讓你先動作再想。`},
+
+ urgentScarce:{n:"數量稀缺",ep:"silent",mech:"compress",
+  e:w=>`「${w}」講的不是時間不夠，是你可能搶不到。稀缺把閱讀變成競爭，而數量是寫的人決定的。`},
 
  you:{n:"對號入座",ep:"silent",mech:"amplify",
   e:w=>`「${w}」把一件泛泛的事講成跟你有關，你就會覺得非讀不可。`},

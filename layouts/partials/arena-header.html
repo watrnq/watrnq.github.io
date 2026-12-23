@@ -1,0 +1,14 @@
+{{- /*  頁首。遊戲頁要顯示題數與總分（由 app.js 填），其餘頁面只要標誌與回入口。
+    261223 r5：輪播沒了，所以「換一款遊戲」改成頁首這條回入口的連結。  */ -}}
+{{- $arena := site.GetPage "/writing-arena" -}}
+<header class="top">
+  <div class="mark"><a href="{{ with $arena }}{{ .RelPermalink }}{{ else }}/writing-arena/{{ end }}">寫作<b>擂台</b></a></div>
+  <div class="sp"></div>
+  {{- if eq .Layout "game" }}
+  <div class="pill num" id="progPill">第 1 / 5 題</div>
+  <div class="pill num act" id="totalPill">總分 0</div>
+  <button class="tbtn" id="btnBoard">排行榜</button>
+  {{- else if not .IsSection }}
+  <a class="tbtn" href="{{ with $arena }}{{ .RelPermalink }}{{ else }}/writing-arena/{{ end }}">回入口</a>
+  {{- end }}
+</header>
