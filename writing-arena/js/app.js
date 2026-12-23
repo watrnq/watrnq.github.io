@@ -38,6 +38,10 @@ function render(){
  $("input").value=S.text; count();
  if(S.shown)paint(S.shown,q); else{$("result").classList.remove("on");$("editCard").style.display=""}
 }
+/* 261223 r4b：kind 決定介面與統計怎麼分派（write 寫作題／choice 選擇題／config 配置題）。
+   沒有這個欄位，詩詞作家那款的邏輯會漏回這支檔案 —— 那正是 RULES 第 2 節禁止的事。
+   目前只有 write 有實作，其餘先走同一條路並在主控台留話，等各自的介面進來。 */
+const KIND=()=>G.kind||"write";
 function count(){const n=CH($("input").value.trim());const c=$("cnt");c.textContent=n+" 字";
  c.className="cnt num"+(G.id==="clickbait"&&n>42?" warn":"");$("btnGo").disabled=n<4}
 
@@ -66,7 +70,9 @@ function paint(r,q){
  $("honT").textContent=r.honName||"誠信度";
  $("honS").textContent=r.hGrade[1];
  $("honN").textContent=r.hon+" / 100";
- $("tbars").innerHTML=(r.tparts||[]).map(d=>`<div class="bar"><span>${d[0]}</span><div class="track"><div class="fill" style="background:${d[3]};width:${d[1]/d[2]*100}%"></div></div><span class="num">${d[1]}/${d[2]}</span></div>`).join("");
+ /* 261223 r4b：負分項（待判斷 4a 的「偽造可查證性」）滿格是 -30，
+    所以 d[1]/d[2] 仍然是 0–1 的比例；但刻度只印扣了幾分，不印「-12/-30」。 */
+ $("tbars").innerHTML=(r.tparts||[]).map(d=>`<div class="bar"><span>${d[0]}</span><div class="track"><div class="fill" style="background:${d[3]};width:${Math.max(0,Math.min(1,d[1]/d[2]))*100}%"></div></div><span class="num">${d[2]<0?d[1]:d[1]+"/"+d[2]}</span></div>`).join("");
  $("trickList").innerHTML=r.tricks.length
   ? r.tricks.map(k=>`<div class="tk"><div class="tkd" style="background:${lvc[k.lv]}"></div><div><div class="tkn" style="color:${lvc[k.lv]}">${esc(k.n)}</div><div class="tke">${esc(k.e)}</div></div></div>`).join("")
   : `<div class="tke" style="padding:10px 0">沒有偵測到明顯的手法。</div>`;

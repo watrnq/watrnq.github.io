@@ -48,12 +48,14 @@ const numsIn=s=>[...new Set(String(s).match(NUMRE)||[])];
 function novel(t,b){
  if(!b)return {w:[],n:[]};
  const stop=/[的了是在有和與及對於這那我你他它就都也很更最個們一不會把被讓從到但卻而且又再沒]/;
- const ok=c=>/[\u4e00-\u9fff]/.test(c)&&!stop.test(c);
- const w=[];
- for(let i=0;i<t.length-1;i++){
-  const g=t.slice(i,i+2);
-  if([...g].every(ok)&&!b.includes(g)&&!b.includes(g[0])&&!b.includes(g[1])&&!w.includes(g))w.push(g);
- }
+ /* 取「連續都不在素材裡」的片段，不要逐一吐 2-gram ——
+    第一版吐出「天後」「後即」這種碎片，而真正該指出的「拆遷」反而被截掉了。
+    連續片段讀起來就是人會指的那一塊：「驚傳」「天後即將拆遷」。 */
+ const ok=c=>/[\u4e00-\u9fff]/.test(c)&&!stop.test(c)&&!b.includes(c);
+ const runs=[]; let cur="";
+ for(const c of t){ if(ok(c))cur+=c; else{ if(CH(cur)>=2)runs.push(cur); cur="" } }
+ if(CH(cur)>=2)runs.push(cur);
+ const w=[...new Set(runs)];
  const bn=numsIn(b);
  const n=numsIn(t).filter(x=>!bn.some(y=>y.includes(x)||x.includes(y)));
  return {w,n};
