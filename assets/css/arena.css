@@ -197,3 +197,27 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .prose code{font-family:var(--mono);font-size:13px;background:#ffffff0d;border-radius:4px;padding:1px 5px}
 .foot{color:#5c4c73;font-size:12px;text-align:center;margin:28px 0 12px}
 .foot a{color:#8b7bff}
+
+/* ===== 261225 r6（g3 英國科學家的研究）===== */
+/* 研究事實小表：素材不是一句話，是一組可以逐項比對的事實 */
+.study{display:none;margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.study.on{display:block}
+.study .slbl{padding:8px 12px;background:rgba(34,224,214,.07);border-bottom:1px solid var(--line);
+ font-size:11px;letter-spacing:2px;color:var(--cy)}
+.srow{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;font-size:13px;
+ border-top:1px solid rgba(255,255,255,.04)}
+.srow:first-of-type{border-top:0}
+.srow span{color:var(--dim);flex:0 0 auto}
+.srow b{text-align:right;overflow-wrap:anywhere}
+/* 真實世界後揭：刻意放在拆解之後，玩家先自己寫過一遍才看到 */
+.realbox{display:none;margin-top:18px;padding:14px;border-radius:12px;
+ background:rgba(139,123,255,.08);border:1px solid rgba(139,123,255,.32)}
+.realbox.on{display:block}
+.realbox .rlbl{font-size:11px;letter-spacing:3px;color:#b9aaff;margin-bottom:9px}
+.realbox .rwhat{font-size:12.5px;color:var(--dim);line-height:1.6;margin-bottom:11px}
+.realbox .ritem{font-size:13.5px;line-height:1.65;margin-bottom:9px}
+.realbox .rn{font-family:var(--mono);color:#b9aaff;font-weight:700}
+.realbox .rtodo{color:var(--dim)}
+.realbox .rfind{font-size:13.5px;line-height:1.65;margin-top:9px;padding-top:9px;
+ border-top:1px solid rgba(139,123,255,.2)}
+.realbox .rsrc{margin-top:10px;font-size:11.5px;color:var(--dim);font-family:var(--mono)}
