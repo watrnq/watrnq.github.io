@@ -1,5 +1,5 @@
 ---
-title: 八股文大師
+title: 八股文專精
 description: 把一句大白話膨脹成最空洞的官腔。重做中，暫不列在入口。
 layout: game
 weight: 2
