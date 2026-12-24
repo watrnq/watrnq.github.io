@@ -243,7 +243,10 @@ function score1(raw,q){
 }
 
 (window.GAMES=window.GAMES||[]).push(
-{id:"clickbait",kind:"write",icon:"🔥",name:"狗血記者就是我",tag:"把平凡素材寫成最吸睛的標題",
+{id:"clickbait",kind:"write",icon:"🔥",name:"狗血記者就是我",
+ /* 261224 r6（編號 5 定案）：真實性軸的方向。p-high ＝ 誠實版的真實性應該高於對照版。
+    校準腳本照這個欄位決定落差要怎麼算，不要讓它自己假設 —— baguwen 的方向是反的。 */
+ truthDir:"p-high",tag:"把平凡素材寫成最吸睛的標題",
  parLabel:"參 考 範 例（誠實版）",altLabel:"農 場 標 題 版（示範操弄手法）",
  goal:"目標：寫出點閱率最高的版本 —— 包括用上那些你每天在新聞標題看到的浮誇詞。總分只算流量，不扣誠信分；送審後會攤開告訴你，剛才用了哪幾招在操弄讀者。",
  ask:"在這裡寫出你最勁爆的版本…",aura:["rgba(255,45,120,.22)","rgba(34,224,214,.14)"],
