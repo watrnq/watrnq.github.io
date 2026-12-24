@@ -6,13 +6,15 @@
 (function(){
 const PK=window.PACKS["tw-headline"];
 const L1=PK.lex, UNIT1=PK.UNIT1, NUMS=PK.NUMS, OPEN_S=PK.OPEN_S, OPEN_W=PK.OPEN_W, SAY1=PK.say;
+/* 261224 r6：org 與 so 的安全詞，見 engine.js 的 hitsEx() 與 pack 的註解。 */
+const ORG_OK=PK.ORG_OK, SO_OK=PK.SO_OK;
 
 function score1(raw,q){
  const t=raw.trim(), len=CH(t);
  const cS=hits(t,L1.cS),cM=hits(t,L1.cM),em=hits(t,L1.em),au=hits(t,L1.au),
        ut=hits(t,L1.ut),us=hits(t,L1.us),
-       so=hits(t,L1.so),tw=hits(t,L1.tw),hy=hits(t,L1.hy),pl=hits(t,L1.pl),
-       rl=hits(t,L1.rl),ob=hits(t,L1.ob),org=hits(t,L1.org),
+       so=hitsEx(t,L1.so,SO_OK),tw=hits(t,L1.tw),hy=hits(t,L1.hy),pl=hits(t,L1.pl),
+       rl=hits(t,L1.rl),ob=hits(t,L1.ob),org=hitsEx(t,L1.org,ORG_OK),
        cr=hits(t,L1.cr),crR=hits(t,L1.crR),th=hits(t,L1.th);
  const digit=/\d/.test(t)||/[一二三四五六七八九十百千萬兩]\s*(年|月|日|天|分鐘|小時|元|倍|次|人|杯|道|行|歲)/.test(t);
  const unit=UNIT1.test(t), quote=/[「」『』""']/.test(t);
@@ -39,7 +41,7 @@ function score1(raw,q){
     判不準的那一面會誠實寫在拆解面板上。 */
  const qm=t.match(/[「『"']([^」』"']{1,40})[」』"']/);
  const qin=qm?qm[1]:"";
- const quoteReal=!!qin&&(CH(qin)>=7||/[，。！？、]/.test(qin)||hits(qin,L1.org).length>0);
+ const quoteReal=!!qin&&(CH(qin)>=7||/[，。！？、]/.test(qin)||hitsEx(qin,L1.org,ORG_OK).length>0);
 
  /* ---- 權威階梯（待判斷 4b 定案：連第 2 層跨科也判）----
     第 1 層：有沒有姓名或機構。職稱不算出處。

@@ -51,6 +51,27 @@ function profane(t){
  return m.filter(w=>!m.some(o=>o!==w&&o.includes(w)));
 }
 
+/* 261224 r6：帶安全詞的 hits()。先把「長得像但不是」的詞從文字裡挖掉再比對。
+   起因是 `org` 的單字後綴：「全部傻眼」的部、「結局」的局、「連署」的署，
+   還有「學會這招」的學會（動詞）—— 228 句裡 org 命中 27 次，15 次是錯的。
+
+   為什麼不是把這些詞從詞庫拿掉：那會連真的部會也抓不到
+   （環境部、勞動部、疾管署、刑事局在語料裡都是真命中）。
+
+   為什麼不是改成互不為子字串：和第 23 節 b 同一個理由 —— 會失去覆蓋率。
+
+   ok.words 先挖長的再挖短的（「局部」要在「局」之前處理掉）；
+   ok.res 是少數只能用上下文判斷的，目前只有動詞的「學會」。
+   挖掉後補一個全形空白，不要直接刪 —— 刪了會把前後黏成新的假命中。 */
+function hitsEx(t,arr,ok){
+ let s=String(t);
+ if(ok){
+  for(const w of (ok.words||[]).slice().sort((a,b)=>b.length-a.length))s=s.split(w).join("　");
+  for(const re of (ok.res||[]))s=s.replace(re,"　");
+ }
+ return hits(s,arr);
+}
+
 const CH=s=>[...s].length;
 const band=s=>s>=8.5?3:s>=6.5?2:s>=4?1:0;
 function repeated(s){for(let i=0;i<s.length-5;i++){const g=s.slice(i,i+3);if(/[，。、！？「」\s]/.test(g))continue;if(s.indexOf(g,i+3)>-1)return true}return false}
