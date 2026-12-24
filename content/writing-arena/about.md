@@ -18,3 +18,7 @@ description: 一系列以媒體識讀為目標的中文寫作小遊戲。為什�
 ## 更新
 
 目標是每週推出一款規則完全不同的新遊戲。
+
+## 聯絡
+
+有誤判、建議或想談教室使用，寫信到 [watrnq@gmail.com](mailto:watrnq@gmail.com)。
