@@ -10,6 +10,20 @@
 <meta name="claude:search" content="{{ . }}">
 {{- end }}
 <link rel="canonical" href="{{ .Permalink }}">
+{{- /*  261224：未上線的遊戲不要被索引。RULES 第 10 節最怕的就是
+    AdSense 判「低價值內容」，而八股文現在題庫只有 14 題、評分未校準，
+    被收進索引只會扣分。sitemap 仍會列出它，但 noindex 是實際生效的那一條。  */ -}}
+{{- if eq .Params.live false }}
+<meta name="robots" content="noindex,follow">
+{{- end }}
+<meta property="og:type" content="{{ if .IsSection }}website{{ else }}article{{ end }}">
+<meta property="og:title" content="{{ if .IsSection }}寫作擂台{{ else }}{{ .Title }}{{ end }}">
+{{- with or .Description .Params.description }}
+<meta property="og:description" content="{{ . }}">
+{{- end }}
+<meta property="og:url" content="{{ .Permalink }}">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 {{- /*  Hugo Pipes：指紋掛在檔名上，改了 CSS 使用者才會重抓，沒改就吃快取。  */ -}}

@@ -142,6 +142,14 @@ let SB=null;
 (async function boot(){
  try{SHARE=localStorage.getItem(OPT)==="1"}catch(e){}
  $("optShare").checked=SHARE;
+ /* 261224：未上線的遊戲（front matter 的 live: false）不連線、不寫統計。
+    r5 把 window.LIVE 放進模板卻沒有任何一支 JS 讀它，旗標等於沒作用 ——
+    八股文那頁送審照樣會寫進 Supabase 的 baguwen 鍵。這裡補上。
+    走的是和「沒有 config」完全相同的本機模式路徑，那條路徑已經驗過；
+    recordPlay 也有 if(!DB||!ME)return 擋著，連不上就不會寫。
+    嚴格比對 ===false，所以沒有帶旗標的舊頁面行為不變。 */
+ if(window.LIVE===false){
+   setConn(false,"這款還在重做，分數只存在這台裝置，不計入全站統計");renderStats();return}
  if(!SUPA_URL||!SUPA_KEY||!window.supabase){
    setConn(false,"本機模式：分數只存在這台裝置，沒有跨使用者統計");renderStats();return}
  try{

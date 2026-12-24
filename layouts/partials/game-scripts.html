@@ -14,7 +14,13 @@
 {{- $id := .Params.game_id -}}
 {{- $pack := .Params.pack -}}
 <script>window.LIVE={{ if eq .Params.live false }}false{{ else }}true{{ end }};</script>
+{{- /*  261224：未上線的頁面不載 Supabase 的 CDN ——
+    它永遠不會連線，載了只是多一個第三方請求。
+    app.js 的 boot() 本來就會在 !window.supabase 時退回本機模式，
+    所以少了這支 script 也不會壞，兩道保險都在。  */ -}}
+{{- if ne .Params.live false }}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+{{- end }}
 {{- range slice "js/config.js" "js/engine.js" "js/tricks.js" (printf "js/pack-%s.js" $pack) (printf "js/game-%s.js" $id) "js/app.js" }}
   {{- with resources.Get . }}
     {{- $s := . | fingerprint }}

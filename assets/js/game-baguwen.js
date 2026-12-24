@@ -95,7 +95,7 @@ function score2(raw,q){
 }
 
 (window.GAMES=window.GAMES||[]).push(
-{id:"baguwen",kind:"write",icon:"📋",name:"八股文專精",tag:"把一句大白話膨脹成最空洞的官腔",fresh:true,
+{id:"baguwen",kind:"write",icon:"📋",name:"八股文專精",tag:"把一句大白話膨脹成最空洞的官腔",fresh:false,
  parLabel:"八 股 滿 分 版",altLabel:"人 話 版（對照組）",
  goal:"目標跟上一款完全相反：具體會扣分，數字會扣分，講人話會扣分。廢話越多、字數越長、越沒人看得懂，分數越高。",
  ask:"把左邊那句話，寫成一段沒人看得懂的版本…",aura:["rgba(139,123,255,.22)","rgba(255,197,77,.12)"],
