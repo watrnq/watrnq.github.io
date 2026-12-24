@@ -4,35 +4,50 @@
    手法本身是跨語域的，中國版與美國版共用這一份。
    欄位定義見 js/engine.js 的 lvOf()。
 
-   hold 欄位：修訂案的待判斷 G、H 還沒拍板，而 lv 只決定拆解面板的顏色、
-   不進入任何分數公式。所以凡是「導出的分級會和現行不同、但差異正是 G/H 在吵的」，
-   一律 hold 住現行分級，等拍板再拿掉。這樣本輪的 F 就是純重構，
-   不會夾帶一次沒人同意過的分級改版 —— RULES 第 23 節 h 要求的就是這件事。 */
+   hold 欄位：lv 只決定拆解面板的顏色、不進入任何分數公式。所以凡是
+   「導出的分級會和現行不同、但差異正是待判斷在吵的」，一律 hold 住現行分級，
+   等拍板再拿掉，免得在重構裡夾帶一次沒人同意過的分級改版（RULES 第 23 節 h）。
+
+   261224 r6：G、H 定案走第三條路（compress 放寬成「壓縮判斷餘裕」，見 engine.js
+   的 lvOf()），vague 與 absolute 的 hold 都拿掉了 —— 現在是導出的，不是釘的。
+   **`hold` 只剩情緒放大一招還在用**，那一題（情緒放大的 mech 到不到 compress）
+   修訂案說「現有文獻不足以判斷」，G、H 的定案沒有涵蓋它，所以不自作主張。 */
 
 window.TRICKS={
  /* ---- 既有的九招（分級與文案維持現行，只是補上兩個欄位） ---- */
- vague:{n:"模糊指代",ep:"withhold",mech:"amplify",
+
+ /* 待判斷 H 定案（261224 r6）：拿掉 withhold，ep 回到三個值。
+    「刻意藏」與「沒提到」的差別改由 mech 表達 —— 模糊指代藏的正是
+    「要不要點進去」這個判斷所需的東西，所以 mech 是 compress，仍然導出 hard。
+    H 原本擔心的「把招牌手法降成 soft」不會發生，而且不必為它多開一個 ep 值。 */
+ vague:{n:"模糊指代",ep:"silent",mech:"compress",
   e:w=>`「${w}」刻意不講是什麼。這是農場標題的招牌：把主角藏起來，你只能點進去才知道 —— 通常進去後會發現不值得。`},
 
  gap:{n:"資訊缺口",ep:"silent",mech:"amplify",
   e:w=>`「${w}」先讓你發現自己不知道，再讓你非補不可。內文若沒給答案，就是空頭支票。`},
 
  /* 情緒放大：修訂案說 mech 到底是不是 compress「現有文獻不足以判斷」，
-    所以不自作主張，hold 住現行的 hard。 */
+    所以不自作主張，hold 住現行的 hard。261224 r6：G、H 定案沒有涵蓋這一題，
+    hold 原封不動 —— 這是全檔唯一還釘著的一招。 */
  emo:{n:"情緒放大",ep:"silent",mech:"amplify",hold:"hard",
   e:w=>`「${w}」用強度取代資訊，讓你在判斷事實之前先有反應。`},
 
- /* 絕對化：待判斷 G 問的就是它該不該降為 soft。沒回之前 hold 住 hard。 */
- absolute:{n:"絕對化保證",ep:"silent",mech:"neutral",hold:"hard",
+ /* 待判斷 G 定案（261224 r6）：**不在 lv 開例外，改走第三條路。**
+    絕對化消滅例外，讀者因此不會去想反例 —— 壓縮的是判斷餘裕而不是時間，
+    放寬後的 compress 正好涵蓋它，於是 hard 是導出的，hold 可以拿掉。
+    G 原本問的「降為 soft 可不可以接受」答案是不必降：問題出在 compress
+    的定義太窄，不是出在這一招的分級。 */
+ absolute:{n:"絕對化保證",ep:"silent",mech:"compress",
   e:w=>`「${w}」消滅了例外，你就不會去想反例。這類詞幾乎不可能為真。`},
 
  /* 261223 r5：原本的 urgent（急迫與稀缺）拆成兩招（待判斷 I 定案）。
     統計資料不受影響 —— Supabase 的 players.g[<遊戲 id>] 只存
     plays／sum／best／hist／bestText／bestQ，招式代碼從來沒有進過統計。
 
-    兩招的 mech 都先維持 compress，分級不變（仍是 hard）。
-    數量稀缺壓縮的其實是「判斷餘裕」而不是「思考時間」，
-    那正是待判斷 G 的第三條路要放寬的語意 —— G 沒拍板之前不自作主張。 */
+    兩招的 mech 都是 compress，分級不變（仍是 hard）。
+    261224 r6：數量稀缺壓縮的是「判斷餘裕」而不是「思考時間」這個語意缺口，
+    已經由 G 的第三條路補起來（見 engine.js 的 lvOf()）。兩招的欄位一個字沒動，
+    動的是 compress 的定義 —— 現在 urgentScarce 的 hard 是名實相符的。 */
  urgentTime:{n:"時間急迫",ep:"silent",mech:"compress",
   e:w=>`「${w}」壓縮你的思考時間，讓你先動作再想。`},
 
@@ -85,8 +100,10 @@ window.TRICKS={
  detail:{n:"具體畫面",ep:"silent",mech:"amplify",
   e:w=>`「${w}」讓畫面變具體，讀者更容易投入。具體不等於可查證：它沒有讓任何一句話變得可以確認。`},
 
- /* 只顯示不計分，理由見 engine.js 的 novel()。 */
- novelclaim:{n:"素材沒有的說法",ep:"silent",mech:"neutral",hold:"soft",
+ /* 只顯示不計分，理由見 engine.js 的 novel()。
+    261224 r6：原本帶 hold:"soft"，但 silent＋neutral 本來就導出 soft，
+    那個 hold 從來沒有釘住任何東西。拿掉以免「hold＝有待判斷釘著」這個約定失真。 */
+ novelclaim:{n:"素材沒有的說法",ep:"silent",mech:"neutral",
   e:w=>`素材裡沒有${w}。標題本來就要濃縮改寫，補細節不等於造假 —— 但如果新增的是整件事而不是細節，那就是另一回事了。這一項不扣分，攤開來讓你自己看。`}
 };
 
