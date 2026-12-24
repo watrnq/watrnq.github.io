@@ -35,4 +35,4 @@ description: 寫作擂台蒐集什麼、不蒐集什麼，以及 Cookie 與第�
 
 ## 聯絡方式
 
-（請填入你的聯絡信箱）
+[watrnq@gmail.com](mailto:watrnq@gmail.com)

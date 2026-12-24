@@ -10,7 +10,7 @@ One game is live:
 
 - **狗血記者就是我** (Clickbait Workshop, id `clickbait`) — turn plain material into the most tempting headline possible
 
-**八股文大師** (Officialese Factory, id `baguwen`) was pulled back to unfinished: its prompt bank was too thin and its scoring had never been calibrated against real material. Its page still builds and its URL still resolves, but `live: false` in its front matter keeps it off the entry page and stops it writing to the stats backend.
+**八股文生產器** (Officialese Factory, id `baguwen`) was pulled back to unfinished: its prompt bank was too thin and its scoring had never been calibrated against real material. Its page still builds and its URL still resolves, but `live: false` in its front matter keeps it off the entry page and stops it writing to the stats backend.
 
 ## Design
 

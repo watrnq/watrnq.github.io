@@ -99,6 +99,12 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .track{height:8px;background:#ffffff0f;border-radius:99px;overflow:hidden}
 .fill{height:100%;border-radius:99px;width:0;transition:width .7s cubic-bezier(.2,.9,.3,1)}
 .bar .num{text-align:right;font-size:12.5px;color:var(--dim)}
+/* 261224：真實性拆解的發散長條。正分從零線往右，負分往左 ——
+   在這之前負分觸底時整條填滿，和正分拉滿只差顏色。
+   只有該組真的有負分項時 .diverge 才會掛上，其餘情況走上面那條原樣。 */
+.track.diverge{position:relative;overflow:visible}
+.track.diverge .fill{position:absolute;top:0;height:8px}
+.track.diverge .zero{position:absolute;top:-3px;height:14px;width:1px;background:#ffffff5c;z-index:2}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
 .chip{font-size:11.5px;padding:3px 9px;border-radius:6px;background:#ffffff0d;border:1px solid var(--line);color:var(--dim)}
 .chip.p{color:var(--ok);border-color:#5ee08a33;background:#5ee08a10}

@@ -1,0 +1,32 @@
+{{- /*  GitHub Pages 會把輸出的 404.html 當成全站的 404 頁。
+    261224 補 —— 在這之前走的是 GitHub 的預設 404，上面沒有任何回站台的路。
+    這一頁刻意不走 baseof：baseof 的頁首會去抓 /writing-arena/ 這個 page 物件，
+    而 404 在某些路徑下沒有 section 脈絡，單獨寫一份最穩。  */ -}}
+<!DOCTYPE html>
+<html lang="{{ or site.Language.LanguageCode "zh-Hant-TW" }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>找不到這一頁｜寫作擂台</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+{{- with resources.Get "css/arena.css" }}
+{{- $css := . | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{- end }}
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="mark"><a href="/writing-arena/">寫作<b>擂台</b></a></div></header>
+  <section class="card">
+    <div class="lbl">4 0 4</div>
+    <div class="brief">找不到這一頁。</div>
+    <div class="hint">可能是網址打錯，或是這一頁已經搬走了。</div>
+    <div class="row" style="margin-top:18px">
+      <a class="ghost" href="/writing-arena/">回擂台入口</a>
+      <a class="ghost" href="/">回首頁</a>
+    </div>
+  </section>
+</div>
+</body>
+</html>

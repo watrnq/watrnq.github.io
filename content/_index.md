@@ -34,6 +34,5 @@ description: watrnq 的個人頁面。學生，做媒體識讀取向的中文寫
 
 <h2>聯絡</h2>
 <p>
-<!-- TODO: 換成你要公開的信箱。AdSense 審查會看有沒有聯絡方式，這欄留著比較好 -->
-（信箱待補）
+<a href="mailto:watrnq@gmail.com">watrnq@gmail.com</a>
 </p>
