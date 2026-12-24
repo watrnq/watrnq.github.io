@@ -47,14 +47,17 @@ function paintReal(r){
  /* 玩家這一題踩到的跳躍，有量測的就把數字攤開 */
  const hit=(r.jumps||[]).map(j=>[j,RE[j]]).filter(x=>x[1]);
  for(const [j,d] of hit){
+  /* 261225：每一項都要帶自己的出處。這裡原本只印最底下那一行共用出處，
+     等於把別份研究的數字掛在另一份名下 —— 引用錯置比沒有引用更糟。 */
   parts.push(d.todo
    ? `<div class="ritem"><b>${esc(j)}</b>　<span class="rtodo">待查 —— ${bold(d.todo)}</span></div>`
-   : `<div class="ritem"><b>${esc(j)}</b>　<span class="rn">${esc(d.n)}</span> ${bold(d.find)}</div>`);
+   : `<div class="ritem"><b>${esc(j)}</b>　<span class="rn">${esc(d.n)}</span> ${bold(d.find)}`+
+     (d.src?`<div class="risrc">${esc(d.src)}</div>`:"")+`</div>`);
  }
  if(!hit.length)parts.push(`<div class="ritem">你這一題沒有踩到任何跳躍，所以沒有對應的數字可以攤開。下面這件事還是值得知道。</div>`);
  parts.push(`<div class="rfind">${bold(RE.always.find)}</div>`);
  parts.push(`<div class="rfind">${bold(RE.always.twist)}</div>`);
- parts.push(`<div class="rsrc">${esc(RE.always.src)}</div>`);
+ parts.push(`<div class="rsrc">上面這兩段的出處：${esc(RE.always.src)}</div>`);
  el.innerHTML=parts.join("");
  el.classList.add("on");
 }

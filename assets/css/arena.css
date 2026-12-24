@@ -221,3 +221,5 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .realbox .rfind{font-size:13.5px;line-height:1.65;margin-top:9px;padding-top:9px;
  border-top:1px solid rgba(139,123,255,.2)}
 .realbox .rsrc{margin-top:10px;font-size:11.5px;color:var(--dim);font-family:var(--mono)}
+/* 261225 r6：後揭面板裡每一項自己的出處（和最底下那行共用出處分開） */
+.realbox .risrc{margin-top:3px;font-size:11px;color:var(--dim);font-family:var(--mono)}
