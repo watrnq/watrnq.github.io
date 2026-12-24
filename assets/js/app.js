@@ -76,7 +76,25 @@ function paint(r,q){
  $("honN").textContent=r.hon+" / 100";
  /* 261223 r4b：負分項（待判斷 4a 的「偽造可查證性」）滿格是 -30，
     所以 d[1]/d[2] 仍然是 0–1 的比例；但刻度只印扣了幾分，不印「-12/-30」。 */
- $("tbars").innerHTML=(r.tparts||[]).map(d=>`<div class="bar"><span>${d[0]}</span><div class="track"><div class="fill" style="background:${d[3]};width:${Math.max(0,Math.min(1,d[1]/d[2]))*100}%"></div></div><span class="num">${d[2]<0?d[1]:d[1]+"/"+d[2]}</span></div>`).join("");
+ /* 261224：真實性的拆解會帶負分項（例如「偽造可查證性」−30，用負的 max 當標記）。
+    舊版連負分也畫成「從左邊長出來的一條」，−30 觸底時整條填滿 ——
+    和正分拉滿只差一個顏色，看起來像拿了高分。
+    改成共用一條零線的發散長條：正分從零往右長，負分從零往左長。
+    零線位置由這一組的最大負值與最大正值的比例決定（例如 30 與 40 → 43%）。
+    沒有負分項時 z=0，.diverge 不掛上去，畫法和以前逐像素相同。 */
+ const tp=r.tparts||[];
+ const negMax=Math.max(0,...tp.filter(d=>d[2]<0).map(d=>Math.abs(d[2])));
+ const posMax=Math.max(0,...tp.filter(d=>d[2]>0).map(d=>d[2]));
+ const z=(negMax&&posMax)?negMax/(negMax+posMax)*100:0;
+ $("tbars").innerHTML=tp.map(d=>{
+  const neg=d[2]<0, frac=Math.max(0,Math.min(1,d[1]/d[2]));
+  const w=neg?frac*z:frac*(100-z), left=neg?z-w:z;
+  return `<div class="bar"><span>${d[0]}</span>`+
+   `<div class="track${z?" diverge":""}">`+
+   (z?`<i class="zero" style="left:${z}%"></i>`:"")+
+   `<div class="fill" style="background:${d[3]};left:${left}%;width:${w}%"></div>`+
+   `</div><span class="num">${neg?d[1]:d[1]+"/"+d[2]}</span></div>`;
+ }).join("");
  $("trickList").innerHTML=r.tricks.length
   ? r.tricks.map(k=>`<div class="tk"><div class="tkd" style="background:${lvc[k.lv]}"></div><div><div class="tkn" style="color:${lvc[k.lv]}">${esc(k.n)}</div><div class="tke">${esc(k.e)}</div></div></div>`).join("")
   : `<div class="tke" style="padding:10px 0">沒有偵測到明顯的手法。</div>`;
