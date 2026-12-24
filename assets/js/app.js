@@ -106,6 +106,17 @@ function paint(r,q){
   return `<div class="judge"><div class="ava">${j[0]}</div><div style="flex:1;min-width:0"><div class="jname">${esc(j[1])}<span class="jrole">${esc(j[2])}</span><span class="jscore" style="color:${col}">${sc}/10</span></div><div class="jsay">「${esc(pick(j[4][band(sc)]))}」</div></div></div>`;
  }).join("");
  $("tips").innerHTML=r.tips.slice(0,4).map(t=>`<div class="tip"><i>▸</i><span>${esc(t)}</span></div>`).join("");
+ /* 261224 r6：髒話警告。分數照算照顯示，只是這一則不會進資料庫、不會上排行榜。
+    刻意不把命中的詞列出來 —— 那等於在畫面上把髒話再印一次。 */
+ const pf=profane(r.text);
+ /* 使用者指定：要讓當事人知道站方的規範是什麼，不是只丟一句「被擋了」。
+    所以警告裡要說清楚三件事 —— 分數照算、這一則不會進資料庫、規範在哪裡看。 */
+ $("badWord").innerHTML=pf.length
+  ? '這則含有不雅字詞。<b>分數照算、也照常顯示給你看</b>，但依站方規範，這一則不會上傳，'
+   +'不會計入全站統計，也不會出現在名人堂。改掉用詞再送一次就會列入。'
+   +'<a href="/writing-arena/about/" target="_blank" rel="noopener">發表規範</a>'
+  : "";
+ $("badWord").classList.toggle("on",pf.length>0);
  const pr=G.score(q.p,q), ar=G.score(q.k,q);
  const line=(r)=>`${r.total} 分　${r.honName||"誠信度"} ${r.hGrade[0]}（${r.hon}）　${r.parts.map(p=>p[0]+" "+p[1]).join(" · ")}`;
  $("parAL").textContent=G.parLabel; $("parT").textContent=q.p; $("parS").textContent=line(pr);
@@ -135,12 +146,18 @@ function endRound(){
 }
 
 /* ===================== 本機紀錄 ===================== */
-const KEY=g=>"arena.board."+g, OPT="arena.share.v1";
+/* 261224 r6：OPT（arena.share.v1）那個「自願公開」開關移除了 ——
+   最高分作品改成直接公佈，玩家只能選要不要匿名。舊的鍵留在瀏覽器裡無害，
+   不再讀它，也不要拿它當「使用者同意過」的依據（它問的是另一件事）。 */
+const KEY=g=>"arena.board."+g, K_NICK="arena.nick.v1", K_ANON="arena.anon.v1";
 function load(g){try{return JSON.parse(localStorage.getItem(KEY(g||G.id))||"[]")}catch(e){return[]}}
 function save(r){try{const b=load();b.push({t:r.text,q:r.q,s:r.total,at:Date.now()});b.sort((a,c)=>c.s-a.s);localStorage.setItem(KEY(G.id),JSON.stringify(b.slice(0,20)))}catch(e){}}
 
 /* ===================== 跨使用者統計 ===================== */
-let DB=null,USER=null,ME=null,ALL=[],SHARE=false,loadTimer=null;
+let DB=null,USER=null,ME=null,ALL=[],loadTimer=null;
+/* 261224 r6：NICK 是玩家自取的暱稱，ANON 決定排行榜顯示暱稱還是「匿名」。
+   作品文字本身一律公佈（除非有髒話），匿名只影響「誰寫的」。 */
+let NICK="",ANON=false;
 const BK=s=>Math.min(9,Math.floor(s/10));
 const blank=()=>({plays:0,sum:0,best:0,hist:Array(10).fill(0),bestText:"",bestQ:""});
 const setConn=(live,t)=>{$("dot").className="dot"+(live?" live":"");$("connTxt").textContent=t};
@@ -151,6 +168,24 @@ function gstat(doc,gid){const g=doc&&doc.g&&doc.g[gid];if(!g)return blank();
   bestText:typeof g.bestText==="string"?g.bestText:"",bestQ:typeof g.bestQ==="string"?g.bestQ:""}}
 const mydoc=()=>ALL.find(x=>x.id===ME)||null;
 
+/* 261224 r6：暱稱與匿名旗標存在 g 欄位的保留鍵 __profile 底下。
+   **刻意不新增資料表欄位**：這個環境既不能查 RLS 也不能改 schema
+   （RULES 第 11 節要求動 schema 前先確認三條 policy），
+   而 upsert 一個不存在的欄位會讓整筆分數寫入失敗，代價太大。
+   遊戲 id 不可能叫 __profile，gstat() 只讀 g[gid]，所以兩者不會互撞。
+   之後若真的加了 nick 欄位，再把這裡搬過去。 */
+const PROF_KEY="__profile";
+const profileOf=d=>(d&&d.g&&d.g[PROF_KEY])||{};
+/* 排行榜上的署名。匿名、沒填暱稱、或暱稱本身有髒話 → 一律顯示「匿名」。
+   暱稱也要過濾，否則髒話只是從作品欄搬到名字欄。 */
+function whoOf(d){
+ const p=profileOf(d);
+ if(p.anon===true)return "匿名";
+ const n=typeof p.nick==="string"?p.nick.trim().slice(0,16):"";
+ if(!n||profane(n).length)return "匿名";
+ return n;
+}
+
 /* ---- Supabase 設定讀自 config.js；沒填就自動用本機模式 ---- */
 const _CFG=(typeof window!=="undefined"&&window.ARENA_CONFIG)||{};
 const SUPA_URL=_CFG.SUPA_URL||"";
@@ -158,8 +193,8 @@ const SUPA_KEY=_CFG.SUPA_KEY||"";
 let SB=null;
 
 (async function boot(){
- try{SHARE=localStorage.getItem(OPT)==="1"}catch(e){}
- $("optShare").checked=SHARE;
+ try{NICK=localStorage.getItem(K_NICK)||"";ANON=localStorage.getItem(K_ANON)==="1"}catch(e){}
+ $("optNick").value=NICK; $("optAnon").checked=ANON; paintNickNote();
  /* 261224：未上線的遊戲（front matter 的 live: false）不連線、不寫統計。
     r5 把 window.LIVE 放進模板卻沒有任何一支 JS 讀它，旗標等於沒作用 ——
     八股文那頁送審照樣會寫進 Supabase 的 baguwen 鍵。這裡補上。
@@ -210,11 +245,19 @@ function renderStats(){
 
 async function recordPlay(r){
  if(!DB||!ME)return;
+ /* 261224 r6：有髒話就**完全不寫進資料庫** —— 連 plays／sum／hist 都不寫。
+    分數照樣即時算給玩家看（paint 已經跑完了），只是這一筆不進全站統計，
+    也因此不會出現在作品總數與分數分布裡。使用者指定的行為。
+    這一層是「不產生」，排行榜渲染那一層是「不顯示」，兩層都要有：
+    舊版客戶端或舊資料寫進去的東西，只有渲染那一層擋得住。 */
+ if(profane(r.text).length)return;
  const doc=mydoc(), b=gstat(doc,G.id), hist=b.hist.slice(); hist[BK(r.total)]++;
  const entry={plays:b.plays+1,sum:b.sum+r.total,best:Math.max(b.best,r.total),hist};
- if(SHARE){ if(r.total>=b.best){entry.bestText=r.text.slice(0,70);entry.bestQ=r.q.slice(0,40)}
-   else if(b.bestText){entry.bestText=b.bestText;entry.bestQ=b.bestQ} }
+ /* 261224 r6：作品文字不再需要玩家勾選同意，最高分一律公佈。 */
+ if(r.total>=b.best){entry.bestText=r.text.slice(0,70);entry.bestQ=r.q.slice(0,40)}
+ else if(b.bestText){entry.bestText=b.bestText;entry.bestQ=b.bestQ}
  const g=Object.assign({},doc?doc.g:{}); g[G.id]=entry;
+ g[PROF_KEY]=Object.assign({},profileOf(doc),{nick:NICK.slice(0,16),anon:ANON});
  try{const {error}=await SB.from("players").upsert({uid:ME,g,updated_at:new Date().toISOString()},{onConflict:"uid"});
   if(error)throw error; const me=ALL.find(x=>x.id===ME); if(me)me.g=g; else ALL.push({id:ME,g}); renderStats()}
  catch(e){note("這一筆沒有計入全站統計。")}
@@ -222,19 +265,32 @@ async function recordPlay(r){
 
 /* ===================== 排行榜 ===================== */
 const lrow=(i,txt,sub,sc)=>`<div class="lrow"><span class="pos">${i+1}</span><span class="txt">${esc(txt)}<small>${sub}</small></span><span class="sc" style="color:${sc>=70?"var(--ok)":sc>=45?"var(--gold)":"var(--bad)"}">${sc}</span></div>`;
+
+/* 261224 r6：排行榜 10 → 20 則（使用者指定）。 */
+const BOARD_N=20;
+
+/* 檢舉功能 261224 r6 暫緩（使用者決定往後推，連同「檢舉之後怎麼處置」一起再想）。
+   刻意不留半套：一顆接不到地方去的按鈕比沒有按鈕更糟。 */
+
 async function board(){
  $("mBoard").classList.add("on");
  $("boardT").textContent=G.name+" 名人堂";
- $("boardS").textContent=DB?"全站排行，只顯示玩家自願公開的作品":"只存在這台裝置的瀏覽器裡";
+ $("boardS").textContent=DB?`全站排行前 ${BOARD_N} 名，最高分作品會公開顯示`:"只存在這台裝置的瀏覽器裡";
  if(DB){
-  const rows=ALL.map(d=>({id:d.id,...gstat(d,G.id)})).filter(p=>p.best>0).sort((a,c)=>c.best-a.best).slice(0,10);
-  $("boardList").innerHTML=rows.length?rows.map((x,i)=>lrow(i,x.bestText||"（這位玩家沒有公開作品）",`<span class="who"></span>${x.bestQ?" · "+esc(x.bestQ):""}`,x.best)).join(""):`<div class="empty">還沒有人留下紀錄。</div>`;
-  const els=[...document.querySelectorAll("#boardList .who")];
-  const ps={};
-  els.forEach((el,i)=>{const r=rows[i];el.textContent=r&&r.bestText?(ps[r.id]?.name||"某位玩家"):"匿名"});
+  /* 兩道過濾都要：
+     1. 有髒話的作品文字不顯示（舊客戶端或舊資料可能已經寫進去了）
+     2. 署名走 whoOf()，它也會過濾暱稱 */
+  const rows=ALL.map(d=>({id:d.id,who:whoOf(d),...gstat(d,G.id)}))
+   .filter(p=>p.best>0).sort((a,c)=>c.best-a.best).slice(0,BOARD_N);
+  $("boardList").innerHTML=rows.length?rows.map((x,i)=>{
+   const dirty=x.bestText&&profane(x.bestText).length>0;
+   const txt=!x.bestText?"（這位玩家還沒有留下作品）":dirty?"（這則含不雅字詞，未顯示）":x.bestText;
+   const sub=`<span class="who">${esc(x.who)}</span>${x.bestQ&&!dirty?" · "+esc(x.bestQ):""}`;
+   return lrow(i,txt,sub,x.best);
+  }).join(""):`<div class="empty">還沒有人留下紀錄。</div>`;
  }else{
   const b=load();
-  $("boardList").innerHTML=b.length?b.slice(0,10).map((x,i)=>lrow(i,x.t,esc(x.q),x.s)).join(""):`<div class="empty">還沒有紀錄，先寫一題吧。</div>`;
+  $("boardList").innerHTML=b.length?b.slice(0,BOARD_N).map((x,i)=>lrow(i,x.t,esc(x.q),x.s)).join(""):`<div class="empty">還沒有紀錄，先寫一題吧。</div>`;
  }
 }
 
@@ -250,7 +306,28 @@ $("btnSkip").onclick=()=>{const alt=shuffle(poolIdx()).find(i=>!S.queue.includes
 $("input").addEventListener("input",()=>{S.text=$("input").value;count()});
 $("input").addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter")submit()});
 $("btnBoard").onclick=board; $("boardClose").onclick=()=>$("mBoard").classList.remove("on");
-$("optShare").onchange=e=>{SHARE=e.target.checked;try{localStorage.setItem(OPT,SHARE?"1":"0")}catch(x){}};
+/* 261224 r6：暱稱與匿名。改了之後要立刻寫回 Supabase，否則玩家改完暱稱
+   要等到下一次送出才生效 —— 那會讓人以為沒存到。 */
+function paintNickNote(){
+ const n=NICK.trim();
+ $("nickNote").textContent=ANON?"排行榜上會顯示「匿名」。"
+  :!n?"沒有填暱稱，排行榜上會顯示「匿名」。"
+  :profane(n).length?"這個暱稱有不雅字詞，排行榜上會顯示「匿名」。"
+  :`排行榜上會顯示「${n.slice(0,16)}」。`;
+}
+async function saveProfile(){
+ try{localStorage.setItem(K_NICK,NICK);localStorage.setItem(K_ANON,ANON?"1":"0")}catch(x){}
+ paintNickNote();
+ if(!SB||!DB||!ME)return;
+ const doc=mydoc(), g=Object.assign({},doc?doc.g:{});
+ g[PROF_KEY]=Object.assign({},profileOf(doc),{nick:NICK.slice(0,16),anon:ANON});
+ try{const {error}=await SB.from("players").upsert({uid:ME,g,updated_at:new Date().toISOString()},{onConflict:"uid"});
+  if(error)throw error; const me=ALL.find(x=>x.id===ME); if(me)me.g=g; else ALL.push({id:ME,g});}
+ catch(e){note("暱稱沒有存到伺服器，只存在這台裝置。")}
+}
+$("optNick").oninput=e=>{NICK=e.target.value.slice(0,16);paintNickNote()};
+$("optNick").onchange=saveProfile;
+$("optAnon").onchange=e=>{ANON=e.target.checked;saveProfile()};
 $("endAgain").onclick=()=>{$("mEnd").classList.remove("on");newRound();snap();window.scrollTo({top:0,behavior:"smooth"})};
 /* 261223 r5：獨立頁面之後輪播沒有意義（一頁一款），模板改成輸出一個
    「回入口」的連結取代這顆按鈕，所以它在遊戲頁是不存在的。

@@ -4,5 +4,22 @@
 <section class="card">
   <h1 style="font-size:24px;font-weight:900;margin-bottom:14px">{{ .Title }}</h1>
   <div class="prose">{{ .Content }}</div>
+  {{- /*  261224 r6：手法說明文的索引。清單由 front matter 的 trick 旗標產生，
+      不手寫 —— 手寫的清單每加一篇就要記得回來改，遲早會漏。
+      排序用 .ByWeight，不是 ByParam "weight"：weight 會被 Hugo 提升到 .Weight，
+      .Params.weight 是空的，用 ByParam 會得到空集合而且建置零警告（RULES 23 o）。  */ -}}
+  {{- if .Params.tricklist }}
+    {{- $arts := where site.RegularPages "Params.trick" true }}
+    {{- with $arts.ByWeight }}
+    <div class="tricklist">
+      {{- range . }}
+      <a class="tcard" href="{{ .RelPermalink }}">
+        <b>{{ .Title }}</b>
+        <span>{{ .Description }}</span>
+      </a>
+      {{- end }}
+    </div>
+    {{- end }}
+  {{- end }}
 </section>
 {{ end }}

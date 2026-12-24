@@ -153,8 +153,18 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .pc{margin-top:14px;font-size:13.5px;color:#d9cdeb}
 .pc b{color:var(--gold);font-family:var(--mono);font-size:17px}
 .note{font-size:12px;color:#5c4c73;margin-top:14px;line-height:1.6}
-.optin{display:flex;align-items:center;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim);cursor:pointer}
-.optin input{width:16px;height:16px;accent-color:var(--hot)}
+/* 261224 r6：.optin 從「一個勾選框」變成「暱稱欄位＋匿名開關＋說明」，
+   所以主軸改成直向。裡面的兩列各自還是橫的。 */
+.optin{display:flex;flex-direction:column;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
+.optin input[type=checkbox]{width:16px;height:16px;accent-color:var(--hot)}
+.nickrow,.anonrow{display:flex;align-items:center;gap:9px;cursor:pointer}
+.nickrow input[type=text]{flex:1;min-width:0;max-width:220px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.04);color:inherit;font:inherit}
+.nickrow input[type=text]:focus{outline:none;border-color:var(--cy)}
+.nickNote,#nickNote{font-size:12px;color:var(--dim)}
+/* 不雅字詞警告：警示色但不是錯誤 —— 分數照算，只是不公佈。 */
+.badword{display:none;margin-top:12px;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.5;
+ background:rgba(255,45,120,.10);border:1px solid rgba(255,45,120,.35);color:var(--hot)}
+.badword.on{display:block}
 .modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:18px;background:#05030aee;backdrop-filter:blur(6px)}
 .modal.on{display:grid}
 .sheet{background:linear-gradient(180deg,#171023,#0e0916);border:1px solid var(--line);border-radius:20px;padding:24px;max-width:560px;width:100%;max-height:86vh;overflow:auto}
@@ -165,6 +175,13 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .lrow .txt{font-weight:700;line-height:1.45;overflow-wrap:anywhere}
 .lrow .txt small{display:block;font-weight:400;color:var(--dim);font-size:11.5px;margin-top:2px}
 .lrow .sc{font-family:var(--mono);text-align:right;font-weight:700}
+.lrow .who{color:var(--cy)}
+/* 261224 r6：手法說明文的索引卡片 */
+.tricklist{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.tcard{display:block;padding:14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit}
+.tcard:hover{border-color:var(--cy)}
+.tcard b{display:block;font-size:15px;margin-bottom:5px}
+.tcard span{display:block;font-size:13px;line-height:1.55;color:var(--dim)}
 .empty{color:var(--dim);font-size:14px;padding:18px 0;text-align:center}
 .sheet .go,.sheet .ghost{width:100%;margin-top:10px}
 .grade{font-size:52px;font-weight:900;letter-spacing:-.02em;line-height:1.15}
