@@ -1,0 +1,90 @@
+{{- /*  遊戲頁的介面骨架。261223 r5 從 writing-arena/index.html 搬出來。
+    所有 id 都是 app.js 直接抓的，改名等於改程式 —— 不要動。
+    拿掉的只有兩樣：卡片列 <nav id="games">（移到入口頁，改由 Hugo 產生）
+    與結束彈窗的「換一款遊戲」按鈕（輪播沒了，改成回入口的連結）。  */ -}}
+{{- $arena := site.GetPage "/writing-arena" -}}
+<nav class="cats" id="cats"></nav>
+<div class="conn"><span class="dot" id="dot"></span><span id="connTxt">本機模式：分數只存在這台裝置</span></div>
+
+<section class="card" id="qCard">
+  <div class="goal" id="gGoal"></div>
+  <div class="lbl">本 回 素 材</div>
+  <div class="brief" id="qBrief">載入中…</div>
+  <div class="meta"><span class="tag" id="qCat"></span><span class="tag" id="qFormat"></span><span class="tag g" id="qDiff"></span></div>
+  <div class="hint" id="qHint"></div>
+</section>
+
+<section class="card edit" id="editCard">
+  <div class="lbl">你 的 作 品</div>
+  <textarea id="input"></textarea>
+  <div class="cnt num" id="cnt">0 字</div>
+  <div class="row">
+    <button class="go" id="btnGo" disabled>送 審</button>
+    <button class="ghost" id="btnSkip">換一題</button>
+    <span class="kbd">Ctrl / ⌘ + Enter</span>
+  </div>
+</section>
+
+<div id="result">
+  <section class="card">
+    <div class="lbl">評 分 結 果</div>
+    <div class="duo">
+      <div class="dn"><b class="num" id="apNum">0</b><span id="apLbl">吸 引 力</span></div>
+      <div class="dsep"></div>
+      <div class="dn"><b class="num" id="trNum">0</b><span id="trLbl">真 實 性</span></div>
+      <div class="rank"><div class="rankT" id="rankT">—</div><div class="rankS" id="rankS"></div></div>
+    </div>
+    <div class="gnote" id="gnote"></div>
+    <div class="yours" id="yours"></div>
+    <div class="bars" id="bars"></div>
+    <div class="chips" id="chips"></div>
+    <div class="reach" id="reach"></div>
+  </section>
+  <section class="card" id="xray">
+    <div class="lbl">手 法 拆 解</div>
+    <div class="hon"><div class="hg" id="honG">—</div>
+      <div style="flex:1;min-width:0"><div class="hgt" id="honT"></div><div class="hgs" id="honS"></div></div>
+      <div class="hgn num" id="honN"></div></div>
+    <div class="bars" id="tbars" style="margin-top:14px"></div>
+    <div class="tsub" id="tsub">偵 測 到 的 手 法</div>
+    <div id="trickList"></div>
+    <div class="xnote" id="xnote"></div>
+  </section>
+  <section class="card" id="judges"></section>
+  <section class="card">
+    <div class="lbl">改 進 方 向</div>
+    <div id="tips"></div>
+    <div class="par"><div class="parL" id="parAL"></div><div class="parT" id="parT"></div><div class="parS num" id="parS"></div></div>
+    <div class="par alt"><div class="parL" id="parBL"></div><div class="parT" id="altT"></div><div class="parS num" id="altS"></div></div>
+  </section>
+  <div class="next"><button class="go" id="btnNext">下一題</button><button class="ghost" id="btnRetry">重寫這題</button></div>
+</div>
+
+<section class="card stats" id="statsCard">
+  <div class="lbl">全 站 數 據</div>
+  <div class="sgrid">
+    <div class="stat"><b class="num" id="sUsers">—</b><span>參與人數</span></div>
+    <div class="stat"><b class="num" id="sPlays">—</b><span>作品總數</span></div>
+    <div class="stat"><b class="num" id="sAvg">—</b><span>平均分數</span></div>
+    <div class="stat"><b class="num" id="sBest">—</b><span>全站最高</span></div>
+  </div>
+  <div class="hist" id="hist"></div>
+  <div class="hax" id="hax"></div>
+  <div class="pc" id="pc"></div>
+  <label class="optin"><input type="checkbox" id="optShare"><span>讓我的最佳作品出現在公開排行榜（預設不公開，只計入匿名統計）</span></label>
+  <div class="note" id="statsNote"></div>
+</section>
+
+<div class="modal" id="mBoard"><div class="sheet">
+  <h2 id="boardT">名人堂</h2><p class="sub" id="boardS"></p>
+  <div id="boardList"></div>
+  <button class="ghost" id="boardClose">關閉</button>
+</div></div>
+
+<div class="modal" id="mEnd"><div class="sheet">
+  <h2 id="endT">一輪結束</h2><p class="sub" id="endS"></p>
+  <div class="grade" id="endG"></div>
+  <div id="endBreak" style="margin-top:14px"></div>
+  <button class="go" id="endAgain">再來一輪</button>
+  <a class="ghost" href="{{ with $arena }}{{ .RelPermalink }}{{ else }}/writing-arena/{{ end }}">回入口看別款</a>
+</div></div>

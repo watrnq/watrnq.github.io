@@ -1,0 +1,8 @@
+{{- /*  擂台底下的一般內頁：about、privacy，之後還有手法說明文。
+    這些是走 Hugo 多語言的那一半（見 hugo.toml 檔首第 2 點）。  */ -}}
+{{ define "main" }}
+<section class="card">
+  <h1 style="font-size:24px;font-weight:900;margin-bottom:14px">{{ .Title }}</h1>
+  <div class="prose">{{ .Content }}</div>
+</section>
+{{ end }}

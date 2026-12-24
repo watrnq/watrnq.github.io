@@ -1,0 +1,57 @@
+#  寫作擂台 — Hugo 設定
+#  261223 r5 從純手寫靜態頁遷移過來。遷移的理由見 000_SCHEDULE.md 的「頁面結構」。
+#
+#  三個結構決定（r5 拍板，不要回頭改）：
+#    1. 部署走 GitHub Actions（.github/workflows/pages.yml），repo 不放建置產物。
+#       Pages 的 Source 要設成 GitHub Actions，不是 main /(root)。見 RULES 第 9 節。
+#    2. 語域「混用」：靜態頁（about／privacy／手法說明文）走 Hugo 多語言；
+#       遊戲頁走 section —— g1-cn 不是 g1 的翻譯（詞庫與題庫全不同），
+#       用 translationKey 串起來會產生宣稱互為翻譯的 hreflang，那是錯的。
+#    3. JS 與 CSS 放 assets/ 走 Hugo Pipes（指紋快取、按頁合併）。
+
+baseURL = 'https://watrnq.github.io/'
+title = 'watrnq'
+defaultContentLanguage = 'zh-tw'
+
+#  台灣版不進子目錄 —— 既有網址 /writing-arena/ 必須原樣保留。
+#  robots.txt 管轄範圍與既有索引都綁在這條路徑上。
+defaultContentLanguageInSubdir = false
+
+#  static/robots.txt 是手寫的（RULES 第 2 節：要調索引範圍改那一份）。
+#  設 false 才不會被 Hugo 產生的版本蓋掉。
+enableRobotsTXT = false
+
+#  題庫與文案大量使用中文標點，不要讓 Goldmark 做智慧引號替換。
+[markup.goldmark.renderer]
+  unsafe = true
+[markup.goldmark.extensions.typographer]
+  disable = true
+
+[languages]
+  [languages.zh-tw]
+    languageCode = 'zh-Hant-TW'
+    languageName = '台灣'
+    weight = 1
+  #  加中國版／美國版時在這裡各開一區，並在 content 裡用
+  #  <名稱>.zh-cn.md / <名稱>.en.md 命名靜態頁。
+  #  遊戲頁不要用這個機制 —— 見檔首第 2 點。
+  # [languages.zh-cn]
+  #   languageCode = 'zh-Hans-CN'
+  #   languageName = '中国'
+  #   weight = 2
+
+[params]
+  #  AdSense 核准後把 adsenseClient 填成 ca-pub-XXXX，廣告位才會輸出。
+  #  留空時只輸出一個佔位框，artifact 預覽版也不會被 CSP 擋。
+  #  位置與行為的限制見 RULES 第 10 節：頁面最底、所有按鈕下方、間距 32px、
+  #  標示「廣告」，不要改成黏底浮層或自動刷新。
+  adsenseClient = ''
+  adsenseSlot = ''
+
+#  Hugo 預設就帶 categories 與 tags 兩個 taxonomy，沒有對應模板就會每次建置都警告。
+#  這個站現在用不到分類頁，整個關掉；手法說明文要用的時候再開 trick taxonomy。
+disableKinds = ['taxonomy', 'term']
+#  空的 [taxonomies] 才會真的把預設的 categories／tags 拿掉；
+#  只設 disableKinds 的話 HTML 不生成，但它們的 index.xml 還是會輸出。
+#  手法說明文要用的時候在這裡加 trick = 'tricks'，並補一份 term 模板。
+[taxonomies]

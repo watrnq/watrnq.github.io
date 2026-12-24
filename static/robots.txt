@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+# 這份管整個 watrnq.github.io，包含 /writing-arena/ 底下所有頁面。
+# 要調整索引範圍改這裡，不是改 content/writing-arena/ 裡面。
+#
+# 261223 r5：Hugo 遷移之後這份放在 static/，原樣輸出到根目錄。
+# hugo.toml 設了 enableRobotsTXT = false，才不會被 Hugo 產生的版本蓋掉。
+Sitemap: https://watrnq.github.io/sitemap.xml

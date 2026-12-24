@@ -1,6 +1,6 @@
 # Writing Arena 寫作擂台
 
-Short Chinese-writing games about media literacy. Static site, no build step.
+Short Chinese-writing games about media literacy. Static site built with Hugo.
 
 → **https://watrnq.github.io/writing-arena/**
 
@@ -10,7 +10,7 @@ One game is live:
 
 - **狗血記者就是我** (Clickbait Workshop, id `clickbait`) — turn plain material into the most tempting headline possible
 
-**八股文大師** (Officialese Factory, id `baguwen`) was pulled back to unfinished: its prompt bank was too thin and its scoring had never been calibrated against real material. Its files are still in the tree and its URL still resolves, but the entry page does not list it.
+**八股文大師** (Officialese Factory, id `baguwen`) was pulled back to unfinished: its prompt bank was too thin and its scoring had never been calibrated against real material. Its page still builds and its URL still resolves, but `live: false` in its front matter keeps it off the entry page and stops it writing to the stats backend.
 
 ## Design
 
@@ -25,41 +25,75 @@ All scoring runs in the browser on a rule engine. No AI, no network calls, nothi
 This repository is the GitHub Pages **user site** for `watrnq.github.io`, so the repository root is the root of the whole subdomain, and the arena lives in a subfolder.
 
 ```
-index.html                  Root: personal landing page
-robots.txt                  Root: governs the whole subdomain, the arena included
-writing-arena/              The arena itself
-  index.html                Page skeleton and all CSS
-  config.js                 Optional stats backend; leave blank for local mode
+hugo.toml                   Site config
+content/
+  _index.md                 Root: personal landing page
+  writing-arena/
+    _index.md               Arena entry page: lists the games that are live
+    clickbait.md            One file per game — front matter only, no body
+    baguwen.md
+    about.md  privacy.md
+layouts/
+  home.html                 Personal landing page (standalone, light theme)
+  page.html                 Ordinary arena pages (about, privacy)
+  baseof.html               Shell for every arena page
+  writing-arena/section.html   Entry page: builds the game list from front matter
+  writing-arena/game.html      A game page
+  partials/                 head, header, game UI, script loader, ads, footer
+assets/
+  css/arena.css             All arena styling, served through Hugo Pipes
+  css/home.css              Landing page styling
   js/engine.js              Shared helpers: lexicon matching, topic recognition,
-                            curiosity-gap pattern detection
-  js/game-clickbait.js      Clickbait Workshop: lexicon, scoring, judges, 48 prompts
-  js/game-baguwen.js        Officialese Factory: lexicon, scoring, judges, 14 prompts
+                            curiosity-gap pattern detection, novel()
+  js/tricks.js              Technique layer, locale-independent: ep / mech per technique
+  js/pack-tw-headline.js    Locale × genre pack: lexicons, regexes, judge lines, prompts
+  js/game-clickbait.js      Clickbait Workshop: scoring and registration
+  js/game-baguwen.js        Officialese Factory: scoring and registration
   js/app.js                 State, views, stats, leaderboard, event binding
-  privacy.html              Privacy policy
-  about.html                About page
+  js/config.js              Optional stats backend; leave blank for local mode
+static/robots.txt           Root: governs the whole subdomain, the arena included
+.github/workflows/pages.yml Build and deploy
 ```
 
-Load order is fixed in `writing-arena/index.html`: `config.js` → `engine.js` → each game → `app.js`.
+Load order is emitted per page by `partials/game-scripts.html`, driven by the page's front matter: `config` → `engine` → `tricks` → `pack-<pack>` → `game-<game_id>` → `app`. One page loads exactly one game.
 
-Root-level files (`robots.txt`, and later `sitemap.xml` and `ads.txt`) apply to the whole host, which is why this is a user site and not a project site: a project site is served under `/writing-arena/` and cannot own those paths.
+Root-level files (`robots.txt`, `sitemap.xml`, and later `ads.txt`) apply to the whole host, which is why this is a user site and not a project site: a project site is served under `/writing-arena/` and cannot own those paths.
+
+Build output (`public/`) is not committed. GitHub Pages is served from the Actions workflow, so the Pages source setting must be **GitHub Actions**, not a branch.
 
 ## Running locally
 
-There is no build step, but `file://` will not work (`fetch` and module loading are blocked). Any static server will do:
+Hugo extended 0.152 or newer:
 
 ```
-python3 -m http.server 8000
+hugo server
 ```
 
-Then open http://localhost:8000/
+Then open http://localhost:1313/
 
-With `config.js` left blank the games run in local mode: scores live only in the browser's localStorage and everything still works.
+With `assets/js/config.js` left blank the games run in local mode: scores live only in the browser's localStorage and everything still works.
 
 ## Adding a game
 
-1. Copy `js/game-baguwen.js` as a template and rename it to `js/game-<id>.js`
+1. Copy `assets/js/game-baguwen.js` as a template and rename it to `assets/js/game-<id>.js`.
+   Wrap the file in its own IIFE — two `<script>` elements share one top-level lexical
+   scope, so a `const` that collides with one in the pack is a SyntaxError.
 2. Register it at the end of the file with `(window.GAMES=window.GAMES||[]).push({...})`
-3. Add one `<script src="./js/game-<id>.js"></script>` line in `index.html`, **before** `app.js`
+3. Add `content/writing-arena/<id>.md` with front matter only:
+
+```yaml
+---
+title: 遊戲名稱
+layout: game
+weight: 3
+game_id: <id>          # stats key — once chosen, never change it
+game_kind: write       # write / choice / config. NOT `kind`: Hugo reserves that
+pack: tw-headline      # loads assets/js/pack-tw-headline.js
+live: true             # false = builds and resolves, but unlisted and no stats
+icon: 🔥
+tagline: One-line description
+---
+```
 
 A game object needs:
 
@@ -81,4 +115,4 @@ After changing any scoring logic, run the calibration pass: score every prompt's
 
 ## Privacy
 
-What players write is **not uploaded** by default; it stays in their own browser's localStorage. An entry is only stored and shown publicly after the player actively ticks "show my best work on the public leaderboard". See `privacy.html` for details.
+What players write is **not uploaded** by default; it stays in their own browser's localStorage. An entry is only stored and shown publicly after the player actively ticks "show my best work on the public leaderboard". See the privacy page for details.

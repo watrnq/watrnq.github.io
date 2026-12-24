@@ -1,0 +1,8 @@
+{{- $privacy := site.GetPage "/writing-arena/privacy" -}}
+{{- $about := site.GetPage "/writing-arena/about" -}}
+<p class="foot">
+  {{- with $privacy }}<a href="{{ .RelPermalink }}">隱私權政策</a>{{ end }}　·　{{ with $about }}<a href="{{ .RelPermalink }}">關於這個站</a>{{ end }}
+</p>
+{{- if eq .Layout "game" }}
+<p class="foot" style="margin:0">評分由本機規則引擎計算。分數是遊戲設計，不是真實流量或文筆的保證。</p>
+{{- end }}

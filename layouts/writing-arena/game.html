@@ -1,0 +1,10 @@
+{{- /*  遊戲頁。content 裡用 layout: game 指定這一份。
+    一頁只載一款遊戲 —— 這就是「上線 ＝ 入口頁有連結」的由來：
+    入口頁讀不到 GAMES，清單另外維護，所以不需要 live 欄位來過濾卡片列。  */ -}}
+{{ define "main" }}
+{{ partial "game-ui.html" . }}
+{{ end }}
+
+{{ define "scripts" }}
+{{ partial "game-scripts.html" . }}
+{{ end }}

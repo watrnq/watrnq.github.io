@@ -1,0 +1,31 @@
+{{- /*  擂台入口。首頁變成真正的入口，不再是遊戲本身（261223 r2 定案）。
+
+    清單從 content 的 front matter 產生，不是從 GAMES ——
+    這一頁不載任何遊戲檔，所以讀不到 GAMES。
+    live: false 的頁面在這裡不列，但網址仍然打得開：
+    這就取代了舊版「把 <script> 註解掉」的臨時處置。  */ -}}
+{{ define "main" }}
+{{ with .Content }}<div class="lede">{{ . }}</div>{{ end }}
+
+{{ $games := where (where .Pages "Layout" "game") "Params.live" "!=" false }}
+<nav class="games" id="games">
+{{- /*  用 ByWeight 不是 ByParam "weight" —— weight 是 Hugo 的內建欄位，
+    會被提升到 .Weight，.Params.weight 是空的，ByParam 會回傳空集合。  */ -}}
+{{- range $games.ByWeight }}
+  <a class="gcard" href="{{ .RelPermalink }}">
+    <span class="gi">{{ .Params.icon }}</span><span style="flex:1;min-width:0">
+    <span class="gt">{{ .Title }}{{ if .Params.fresh }}<span class="new">NEW</span>{{ end }}</span>
+    <span class="gg">{{ .Params.tagline }}</span></span>
+  </a>
+{{- else }}
+  <div class="empty">還沒有上線的遊戲。</div>
+{{- end }}
+</nav>
+
+{{- $soon := where (where .Pages "Layout" "game") "Params.live" false }}
+{{- with $soon }}
+<p class="foot" style="text-align:left;margin:4px 0 0">
+  重做中，暫不列入：{{ range $i, $p := . }}{{ if $i }}、{{ end }}{{ $p.Title }}{{ end }}。
+</p>
+{{- end }}
+{{ end }}

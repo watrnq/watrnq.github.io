@@ -5,8 +5,12 @@ let G=GAMES[0], CAT="全部", S={queue:[],i:0,total:0,results:[],text:"",shown:n
 const cats=()=>["全部",...[...new Set(G.topics.map(t=>t.c))]];
 const poolIdx=()=>G.topics.map((t,i)=>i).filter(i=>CAT==="全部"||G.topics[i].c===CAT);
 
+/* 261223 r5：獨立頁面之後，遊戲頁一頁只載一款，沒有卡片列 ——
+   卡片列是入口頁的事，而入口頁讀不到 GAMES（它不載任何遊戲檔），
+   清單由 Hugo 從 content 的 front matter 產生。所以這裡要容許元素不存在。 */
 function drawGames(){
- $("games").innerHTML=GAMES.map(g=>`<button class="gcard${g.id===G.id?" on":""}" data-g="${g.id}">
+ const el=$("games"); if(!el)return;
+ el.innerHTML=GAMES.map(g=>`<button class="gcard${g.id===G.id?" on":""}" data-g="${g.id}">
   <span class="gi">${g.icon}</span><span style="flex:1;min-width:0">
   <span class="gt">${esc(g.name)}${g.fresh?'<span class="new">NEW</span>':""}</span>
   <span class="gg">${esc(g.tag)}</span></span></button>`).join("");
@@ -209,7 +213,8 @@ async function board(){
 }
 
 /* ===================== 綁定 ===================== */
-$("games").onclick=e=>{const b=e.target.closest(".gcard");if(!b)return;
+const _games=$("games");
+if(_games)_games.onclick=e=>{const b=e.target.closest(".gcard");if(!b)return;
  setGame(b.dataset.g);window.scrollTo({top:0,behavior:"smooth"});snap()};
 $("cats").onclick=e=>{const b=e.target.closest(".cat");if(!b)return;
  CAT=b.dataset.c;drawCats();newRound();snap();window.scrollTo({top:0,behavior:"smooth"})};
@@ -221,11 +226,16 @@ $("input").addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key==="En
 $("btnBoard").onclick=board; $("boardClose").onclick=()=>$("mBoard").classList.remove("on");
 $("optShare").onchange=e=>{SHARE=e.target.checked;try{localStorage.setItem(OPT,SHARE?"1":"0")}catch(x){}};
 $("endAgain").onclick=()=>{$("mEnd").classList.remove("on");newRound();snap();window.scrollTo({top:0,behavior:"smooth"})};
-/* 只剩一款遊戲時，「換一款」會換回自己，所以藏起來 */
-if(GAMES.length<2)$("endNextGame").style.display="none";
-$("endNextGame").onclick=()=>{$("mEnd").classList.remove("on");
- const i=GAMES.findIndex(g=>g.id===G.id);setGame(GAMES[(i+1)%GAMES.length].id);
- window.scrollTo({top:0,behavior:"smooth"});snap()};
+/* 261223 r5：獨立頁面之後輪播沒有意義（一頁一款），模板改成輸出一個
+   「回入口」的連結取代這顆按鈕，所以它在遊戲頁是不存在的。
+   單頁多款的舊版仍然可用 —— 元素在就照舊輪播。 */
+const _nextG=$("endNextGame");
+if(_nextG){
+ if(GAMES.length<2)_nextG.style.display="none";
+ _nextG.onclick=()=>{$("mEnd").classList.remove("on");
+  const i=GAMES.findIndex(g=>g.id===G.id);setGame(GAMES[(i+1)%GAMES.length].id);
+  window.scrollTo({top:0,behavior:"smooth"});snap()};
+}
 [...document.querySelectorAll(".modal")].forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("on")}));
 addEventListener("keydown",e=>{if(e.key==="Escape")[...document.querySelectorAll(".modal.on")].forEach(m=>m.classList.remove("on"))});
 
