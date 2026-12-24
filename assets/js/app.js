@@ -80,6 +80,15 @@ function paintStudy(s){
  el.classList.add("on");
 }
 
+/* 261225 r6（g4）：素材小工具的容器。沒有宣告 material 的遊戲整區收起來，
+   所以 g1、g2、g3 的畫面一點都不動。 */
+function paintMaterial(q){
+ const el=$("qWidget"); if(!el)return;
+ if(!G.material||!G.material.render){el.innerHTML="";el.classList.remove("on");return}
+ el.classList.add("on");
+ G.material.render(el,q);
+}
+
 function render(){
  const q=G.topics[S.queue[S.i]]; if(!q)return;
  $("qBrief").textContent=q.b; $("qFormat").textContent=q.f; $("qCat").textContent=q.c;
@@ -89,6 +98,12 @@ function render(){
     這不是裝飾 —— 第二軸是逐項比對這些欄位算出來的，玩家看不到就沒得查核。
     沒有 study 欄位的遊戲整區收起來，所以 g1、g2 的畫面一點都不動。 */
  paintStudy(q.study);
+ /* 261225 r6（g4）：素材小工具。有些遊戲的素材不是一句話，是一個可以操作的東西
+    （g4 的折線圖就是）。遊戲自己提供 G.material = {render(el,q), state()}；
+    app.js 不認識任何一款的細節，只負責呼叫與把狀態帶進計分。
+    **狀態一定要帶進計分**，否則玩家操作得到、引擎看不到 ——
+    那就是第 23 節 r 那條（加了東西沒有讀取端）的又一次。 */
+ paintMaterial(q);
  $("progPill").textContent=`第 ${S.i+1} / ${S.queue.length} 題`;
  $("totalPill").textContent="總分 "+S.total;
  $("input").value=S.text; count();
@@ -194,7 +209,11 @@ function paint(r,q){
 
 function submit(){
  const raw=$("input").value.trim(); if(CH(raw)<4)return;
- const q=G.topics[S.queue[S.i]], r=G.score(raw,q);
+ const q=G.topics[S.queue[S.i]];
+ /* 小工具的狀態是作品的一部分（g4 的玩家會動座標軸），所以一起送進計分。
+    沒有小工具的遊戲拿到 undefined，各款的 score() 本來就只收兩個參數，不受影響。 */
+ const ms=(G.material&&G.material.state)?G.material.state():undefined;
+ const r=G.score(raw,q,ms);
  r.text=raw; r.q=q.b; S.shown=r; S.text=raw; S.total+=r.total; S.results.push(r);
  $("totalPill").textContent="總分 "+S.total;
  save(r); recordPlay(r); paint(r,q); snap();

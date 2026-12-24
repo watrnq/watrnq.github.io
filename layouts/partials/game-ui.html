@@ -14,6 +14,9 @@
        所以它們必須擺在玩家眼前 —— 看不到就不是「查核」，是猜謎。
        沒有 study 欄位的遊戲（g1、g2）這一區整個不顯示。 */}}
   <div class="study" id="qStudy"></div>
+  {{/* 261225 r6（g4）：素材小工具的容器。遊戲自己畫，app.js 只負責開關。
+       沒有宣告 material 的遊戲這一區不顯示。 */}}
+  <div class="widget" id="qWidget"></div>
   <div class="meta"><span class="tag" id="qCat"></span><span class="tag" id="qFormat"></span><span class="tag g" id="qDiff"></span></div>
   <div class="hint" id="qHint"></div>
 </section>
