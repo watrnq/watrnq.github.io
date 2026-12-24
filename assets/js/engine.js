@@ -62,14 +62,27 @@ function novel(t,b){
 }
 
 /* 261223 r4b（待判斷 F 定案）：分級不再手填，由兩個欄位導出。
+   261224 r6（待判斷 G、H 定案，走第三條路）：ep 從四個值收回三個。
+
    ep ＝ 認識論地位（這招對「可查證性」做了什麼）
      verifiable  提供讀者能自行查證的東西（具名、機構、金額、完整引述）
      silent      沒提供可查證的東西，但也沒宣稱自己有
-     withhold    刻意扣住讀者判斷所需的資訊
      false-claim 偽稱自己有可查證性
    mech ＝ 作用機制（這招對讀者的處理歷程做了什麼）
-     amplify  提高處理量　compress 壓縮思考時間　neutral 無可驗證影響
-   withhold 是修訂案待判斷 H 的其中一個選項，本輪先採用它，
-   因為另一個選項會把「模糊指代」這款遊戲的招牌手法降成 soft。一句話可以改回去。 */
-const lvOf=(ep,mech)=>(ep==="false-claim"||ep==="withhold"||mech==="compress")?"hard"
+     amplify   提高處理量
+     compress  壓縮判斷餘裕 —— 讓讀者在「還能不能判斷」這件事上失去空間
+     neutral   無可驗證影響
+
+   **compress 的語意是 r6 放寬的，這是 G、H 兩題收斂成同一個改法的關鍵。**
+   原本寫「壓縮思考時間」，那個定義只容得下時間急迫一招，於是
+     G（absolute 該不該降 soft）只能靠 lv 開例外，
+     H（vague 要不要第四個 ep 值 withhold）只能靠新增一個值，
+   兩題各自長出一套機制。放寬成「壓縮判斷餘裕」之後兩題都自然導出：
+     absolute     消滅例外 → 讀者不會再去想反例 → 判斷餘裕被壓縮 → hard
+     vague        把主角藏起來 → 讀者沒有東西可以判斷要不要點 → hard
+     urgentScarce 數量是寫的人決定的 → 搶不搶得到壓縮的也是餘裕不是時間
+   r5 說的「urgentScarce 和 G 落在同一個語意缺口上」就是這件事。
+   withhold 因此不必存在：「主動藏」與「沒提到」的差別由 mech 表達
+   （compress vs amplify），不必再在 ep 上多開一個值。 */
+const lvOf=(ep,mech)=>(ep==="false-claim"||mech==="compress")?"hard"
                      :ep==="verifiable"?"good":"soft";
