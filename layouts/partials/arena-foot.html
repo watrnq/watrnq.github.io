@@ -1,6 +1,11 @@
 {{- $privacy := site.GetPage "/writing-arena/privacy" -}}
 {{- $about := site.GetPage "/writing-arena/about" -}}
+{{- /*  261224 r6：手法說明文刻意**不從拆解面板連出去**（使用者決定），
+    但它們總得有人走得到 —— 沒有任何連結的頁面，搜尋引擎與 AdSense 審查
+    都當它不存在。所以放一條頁尾連結到索引頁，索引頁再列出每一篇。  */ -}}
+{{- $tricks := site.GetPage "/writing-arena/tricks" -}}
 <p class="foot">
+  {{- with $tricks }}<a href="{{ .RelPermalink }}">手法說明</a>　·　{{ end }}
   {{- with $privacy }}<a href="{{ .RelPermalink }}">隱私權政策</a>{{ end }}　·　{{ with $about }}<a href="{{ .RelPermalink }}">關於這個站</a>{{ end }}
 </p>
 {{- if eq .Layout "game" }}

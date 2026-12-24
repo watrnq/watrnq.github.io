@@ -39,6 +39,8 @@
     <div class="bars" id="bars"></div>
     <div class="chips" id="chips"></div>
     <div class="reach" id="reach"></div>
+    {{/* 261224 r6：不雅字詞警告。分數照算照顯示，只是不進資料庫、不上名人堂。 */}}
+    <div class="badword" id="badWord"></div>
   </section>
   <section class="card" id="xray">
     <div class="lbl">手 法 拆 解</div>
@@ -71,7 +73,16 @@
   <div class="hist" id="hist"></div>
   <div class="hax" id="hax"></div>
   <div class="pc" id="pc"></div>
-  <label class="optin"><input type="checkbox" id="optShare"><span>讓我的最佳作品出現在公開排行榜（預設不公開，只計入匿名統計）</span></label>
+  {{/* 261224 r6：原本是「自願公開」的勾選框。最高分作品改成直接公佈，
+       玩家能選的只剩要不要匿名，所以這裡換成暱稱欄位＋匿名開關。 */}}
+  <div class="optin">
+    <label class="nickrow">
+      <span>暱稱</span>
+      <input type="text" id="optNick" maxlength="16" placeholder="不填就是匿名" autocomplete="off">
+    </label>
+    <label class="anonrow"><input type="checkbox" id="optAnon"><span>匿名發表（作品照樣會公開，只是不顯示暱稱）</span></label>
+    <div class="note" id="nickNote"></div>
+  </div>
   <div class="note" id="statsNote"></div>
 </section>
 
