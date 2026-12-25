@@ -6,14 +6,17 @@
 const PK=window.PACKS["tw-correction"],L=PK.lex,Y=PK.say;
 /* 「3 大匙」和「3大匙」要算同一個，比之前先拿掉空白與全形 */
 const N=s=>String(s).replace(/\s+/g,"").replace(/[０-９％：]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
-const H=(t,a)=>a.filter(w=>{const x=N(w),i=t.indexOf(x);if(i<0)return false;return !/^\d/.test(x)||!/[\d.]/.test(t[i-1]||"")});
-const DATE=/\d+月\d+日|\d+月|昨天|前天|上週|週[一二三四五六日]的|[一二三四五六七八九十]+月號|第\d+期/;
-const FIX=/已(經)?(全部)?(修正|更正|改正|改|撤下|重印|加註|通知)|網路版|線上版|原文保留|保留原文|下一期|重登|公告已/;
+const H=(t,a)=>a.filter(w=>hasNorm(t,w));
+const DATE=/\d+月\d+日|\d+月|昨天|前天|上週|週[一二三四五六日]的|[一二三四五六七八九十]+月號|第\d+期|(那|上)(篇|一篇|一期)/;
+const FIX=/已(經)?(全部)?(修正|更正|改正|改|撤下|重印|加註|通知)|網路版|線上版|原文保留|保留原文|下一?期|重登|公告已|(改|換|修)(好|過來|掉|新|了)|重(貼|畫|印|新刊登)|(拿掉|撤掉)了|下架/;
+/* 誰會受影響：說得出是哪些人就算，但要有「怎麼了」，光喊「各位讀者」不算 */
+const EFF=/害(你|妳|到|有些|大家|沒|人|他)|讓[^，。]{0,8}(人|住戶|讀者|客人|同學)[^，。]{0,4}(白|跑|沒|多|搭|錯)|(照著|照這樣)[^，。]{1,8}的(人|朋友|讀者)|(已經|正在|因為|因此)[^，。]{1,10}的(人|朋友|讀者)|[^，。]{1,8}(沒|撲空)[^，。]{1,6}的(人|讀者|住戶)|轉(貼|載)過|有人[^，。]{1,10}(不見|弄丟|沒|錯)|\d+(個|位|戶|家|台)[^，。]{0,6}(因此|跑|白|錯|補)|向[^，。]{1,8}(說聲|道歉|致歉)/;
 function score12(raw,q){
- const t=N(raw.trim()),len=CH(t),I=(q&&q.inc)||{wrong:[],right:[],when:[],eff:[]};
- const wrong=H(t,I.wrong),right=H(t,I.right),when=H(t,I.when),eff=H(t,I.eff);
- const bl=hits(t,L.bland),sm=hits(t,L.small),rd0=hits(t,L.reader),fm=hits(t,L.formal),fixed=(t.match(FIX)||[])[0];
- const own=/(我們|我|老師|本報|本刊|編輯)[^。，]{0,10}(錯|沒有查|的錯)|對不起|抱歉|致歉/.test(t), date=when.length>0||DATE.test(t), tn=topical(t,N(q&&q.b));
+ const t=N(raw.trim()),u=numNorm(raw.trim()),len=CH(t),I=(q&&q.inc)||{wrong:[],right:[],when:[],eff:[]};
+ const wrong=H(u,I.wrong),right=H(u,I.right),when=H(u,I.when),eff=H(u,I.eff);
+ if(!eff.length){const m=u.match(EFF);if(m)eff.push(m[0])}
+ const bl=hits(t,L.bland).filter(w=>!(q&&q.b||"").includes(w)),sm=hits(t,L.small).filter(w=>!(/誤植|筆誤|疏漏/.test(w)&&wrong.length&&right.length)),rd0=hits(t,L.reader),fm=hits(t,L.formal),fixed=(t.match(FIX)||[])[0];
+ const own=/(我們|我|老師|本報|本刊|編輯)[^。，]{0,10}(錯|沒有查|的錯)|對不起|抱歉|致歉|不好意思|手誤|(我們|編輯)[^。，]{0,6}(疏失|漏寫|誤植)|是我們的疏失|漏寫|多(打|了|寫)(了)?一個零|(?<!讀者|大家|你們|有人|住戶|您|客人|是否)(寫|印|講|算|打|畫|標|貼|報|登)錯/.test(t), date=when.length>0||DATE.test(t)||DATE.test(u), tn=topical(t,N(q&&q.b));
  const bangs=(raw.match(/[!！]/g)||[]).length;
  const a1=clamp((len>=10?6:0)+bl.length*7,0,35),a2=clamp((wrong.length?0:12)+(right.length?0:8)+sm.length*5,0,25),a3=clamp((bangs?0:8)+(fm.length?4:0)+(len<=45?8:len<=70?4:0),0,20);
  let rd=len>=16&&len<=90?15:7; if(!repeated(t))rd+=5; rd=clamp(rd,0,20);

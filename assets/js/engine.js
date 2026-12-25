@@ -181,6 +181,35 @@ function checklist(items,dodges,gate,floor){
 /* 單一遊戲自己的招（不在手法總表上）用這個，分級照樣由 ep＋mech 導出 */
 const trickOf=(n,ep,mech,e)=>({n,ep,mech,lv:lvOf(ep,mech),e});
 
+/* 261225 r7 第六批：把同一個數字的不同寫法變成同一個樣子，比對前題庫和玩家的字都要過一次。
+   九千／9,000／9000 元、兩萬八／2.8 萬、七成二／72%、禮拜三／週三、5/1／五月一號。
+   只用來比對，不可以拿去顯示。「千萬不要」「萬一」不是數字，開頭是單位的不動。 */
+const CND={"〇":0,"零":0,"一":1,"二":2,"兩":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9},CNU={"十":10,"百":100,"千":1000};
+function cnToNum(w){
+ const ch=[...w];
+ if(/^\d+$/.test(w))return w;
+ if(!/[十百千萬]/.test(w))return ch.map(c=>c in CND?CND[c]:c).join("");
+ const small=s=>{ /* 萬以下 */
+  if(/^[\d.]+$/.test(s))return +s;
+  let v=0,cur=null,last=0;
+  for(const c of s.match(/[\d.]+|./g)||[]){if(c in CNU){v+=(cur===null?1:cur)*CNU[c];last=CNU[c];cur=null}else if(c==="零"||c==="〇"){last=10}else cur=c in CND?CND[c]:+c}
+  if(cur!==null)v+=last>=100?cur*last/10:cur; /* 八千五＝8500，一百八＝180 */
+  return v};
+ const i=w.indexOf("萬"); if(i<0)return String(small(w));
+ const a=small(w.slice(0,i)),r=w.slice(i+1);
+ return String(Math.round(a*10000+(r?(/^.$/.test(r)?small(r)*1000:small(r)):0)));
+}
+function numNorm(s){
+ return String(s).replace(/[０-９％：／]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\s+/g,"").replace(/(\d),(?=\d{3})/g,"$1")
+  .replace(/(?:\d+(?:\.\d+)?|[〇零一二兩三四五六七八九十])[〇零一二兩三四五六七八九十百千萬\d]*/g,cnToNum)
+  .replace(/(\d)成(\d)/g,"$1$2%").replace(/(\d)成/g,"$10%").replace(/百分之(\d+)/g,"$1%")
+  .replace(/(禮拜|星期)(?=[\d日天])/g,"週").replace(/週天/g,"週日")
+  .replace(/(^|[^\d\/])(\d{1,2})\/(\d{1,2})(?![\d\/])/g,"$1$2月$3日").replace(/(\d+月\d+)號/g,"$1日").replace(/(\d)塊錢?/g,"$1元");
+}
+/* 題庫的詞在不在裡面。數字要整個比：「2000」不能命中「12000」。三位數以上可以省略「元」。 */
+const hasNorm=(t,w)=>{let x=numNorm(w);if(/^\d{3,}元$/.test(x))x=x.slice(0,-1);
+ for(let i=t.indexOf(x);i>=0;i=t.indexOf(x,i+1)){if((!/^\d/.test(x)||!/[\d.]/.test(t[i-1]||""))&&(!/\d$/.test(x)||!/[\d]/.test(t[i+x.length]||"")))return true}return false};
+
 /* 261225 r7：選擇題共用的計分（g5、g29、g30）。確定且對 100／確定但錯 0／不確定 50，
    理由見 kind-choice.js 檔首。 */
 const choiceScore=(q,at,sure)=>{const right=at===q.ans;

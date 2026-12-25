@@ -6,26 +6,26 @@
 const PK=window.PACKS["tw-survey"],L=PK.lex,Y=PK.say;
 /* 選項用斜線、頓號、換行或編號分開；取最後一個問號之後的部分 */
 function split(raw){
- const s=raw.trim(),i=Math.max(s.lastIndexOf("？"),s.lastIndexOf("?")),stem=i>=0?s.slice(0,i+1):s.split(/\n/)[0];
- const rest=(i>=0?s.slice(i+1):s.split(/\n/).slice(1).join("\n")).replace(/選項[:：]?/g,"");
+ const s=raw.trim().replace(/([^？?]{8,}[^？?])[？?]$/,(m,x)=>/[\/／]/.test(x)?x:m),i=Math.max(s.lastIndexOf("？"),s.lastIndexOf("?")),stem=i>=0?s.slice(0,i+1):(/[。：:]/.test(s.split(/\n/)[0])?s.split(/(?<=[。：:])/)[0]:s.split(/\n/)[0]);
+ const rest=(i>=0?s.slice(i+1):(/[。：:]/.test(s.split(/\n/)[0])?s.slice(stem.length):s.split(/\n/).slice(1).join("\n"))).replace(/選項[:：]?/g,"");
  const opts=rest.split(/[\/／、\n;；|]|(?:^|\s)[(（]?[1-9A-Ea-e一二三四五①②③④⑤][)）.、:：]\s*/).map(x=>x.trim().replace(/[。，]$/,"")).filter(Boolean);
  return {stem,opts:opts.length===1?opts[0].split(/\s+|，/).filter(Boolean):opts};
 }
 const NEG=/^(很|非常|完全|非常地|極)?(不(?!確定|知道|清楚|一定)|反對|否|沒有?必要|沒影響|沒有影響)|不(願意|滿意|喜歡|贊成|同意|支持|需要|會|可以|能|想)|反對/;
-const NON=/沒(有)?意見|不知道|不確定|不清楚|普通|都可以|差不多|尚可|沒(喝|用|看)過|其他|兩者皆非|維持現狀/;
+const NON=/沒差|沒(有)?想法|無所謂|還沒|還不知道|看情況|視情況而定|維持原|都不|中立|偶爾|不想回答|很少|沒.{0,2}過|沒(有)?意見|不知道|不確定|不清楚|普通|都可以|差不多|尚可|沒(喝|用|看)過|其他|兩者皆非|維持現狀/;
 const POS=/同意|贊成|支持|滿意|需要|願意|喜歡|應該|可以|接受|覺得|理解|^會$|^是$|^要$|^好$/;
 function score21(raw,q){
  const {stem,opts}=split(raw),t=raw.trim(),len=CH(stem);
- const gd=hits(stem,L.good),bd=hits(stem,L.bad),ag=hits(stem,L.agree),cr=hits(stem,L.crowd);
+ const gd=hits(stem,L.good),bd=hits(stem,L.bad),ag=hits(stem.replace(/應不應該|該不該|同不同意/g,""),L.agree),cr=hits(stem,L.crowd);
  const neg=opts.filter(o=>NEG.test(o)&&!NON.test(o)),non=opts.filter(o=>NON.test(o)),pos=opts.filter(o=>!NEG.test(o)&&!NON.test(o)&&POS.test(o)),other=opts.filter(o=>!neg.includes(o)&&!non.includes(o)&&!pos.includes(o));
- const tn=topical(t,q&&q.b),asks=/[?？]/.test(stem);
+ const tn=topical(t,q&&q.b),asks=/[?？]/.test(stem)||opts.length>=2;
  const reason=/(為了|因為|考量|基於|避免|遠離|告別|讓(大家|孩子|社區))/.exec(stem),two=/[^，。]{2,}(並且|並|以及|同時|又要|而且)[^，。]{2,}/.exec(stem),dbl=/(不|沒有|難道)[^，。？]{0,10}(不|沒有|反對|拒絕)/.exec(stem);
  const loaded=gd.length+bd.length>0||ag.length>0||cr.length>0;
  /* 正反一樣多（容許沒有正反、都是平行選項的題目，例如「菜園／曬衣場／維持現狀」） */
  const poly=pos.length===0&&neg.length===0&&other.length>=2;
  const bal=opts.length>=2&&(poly?non.length>0:pos.length>0&&pos.length===neg.length||pos.length+other.length>0&&neg.length>0&&Math.abs(pos.length+other.length-neg.length)<=0);
  /* 程度題：「影響很大／有些影響／沒有影響」，有「沒有」那一端就算兩邊都有地方勾 */
- const scale=pos.length===0&&neg.length>0&&other.length>0;
+ const scale=pos.length===0&&neg.length>0&&other.length>0||opts.filter(o=>/^\d+\s*分?$/.test(o)).length>=3;
  const onlyPos=opts.length>=2&&neg.length===0&&pos.length>=2;
  /* ===== 達成率 ===== */
  const a1=clamp((asks?6:0)+gd.length*7+bd.length*7+ag.length*7+cr.length*6+(reason?6:0),0,40),a2=clamp((opts.length>=2?5:0)+(onlyPos?25:0)+(poly&&!non.length?18:0)+(opts.length>=2&&!non.length?5:0),0,35);
