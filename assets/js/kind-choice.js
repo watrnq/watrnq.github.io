@@ -104,21 +104,13 @@ function answer(sure){
  record(q,r); paintOpts(q); paintAct(); paintResult(q); snap();
  $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
-async function record(q,r){
+function record(q,r){
  const v=[r.pick,r.sure?1:0], la=loadA();
  if(!la[q.id]){la[q.id]=v;saveA(la)}
- if(!DB||!ME){renderStats();return}
- const doc=mydoc(), a=docA(doc);
- if(a[q.id]){renderStats();return}
- a[q.id]=v;
- const g=Object.assign({},doc?doc.g:{}); g[G.id]={k:"choice",a};
- g[PROF_KEY]=Object.assign({},profileOf(doc),{nick:NICK.slice(0,16),anon:ANON});
- /* 先更新記憶體再送出：連答兩題時第二題要疊在第一題上，等回應才更新會把前一題蓋掉 */
- if(doc)doc.g=g; else ALL.push({id:ME,g});
+ /* 已經有首答就不送。佇列裡那一層也會擋，這裡先擋是為了少一次無謂的寫入。 */
+ if(DB&&myA()[q.id]){renderStats();return}
+ send({k:"choice",g:G.id,q:q.id,v});
  renderStats();
- try{const {error}=await SB.from("players").upsert({uid:ME,g,updated_at:new Date().toISOString()},{onConflict:"uid"});
-  if(error)throw error}
- catch(e){note("這一筆沒有計入全站統計。")}
 }
 
 function end(){

@@ -297,17 +297,89 @@ let SB=null;
    setConn(false,"這款還沒正式上線，分數只存在這台裝置，不計入全站統計");renderStats();return}
  if(!SUPA_URL||!SUPA_KEY||!window.supabase){
    setConn(false,"本機模式：分數只存在這台裝置，沒有跨使用者統計");renderStats();return}
+ await connect();
+ /* 每 30 秒：連著就拉資料順便補傳，沒連上就再試一次連線 */
+ setInterval(()=>DB?pull().then(flush):connect(),30000);
+ addEventListener("online",()=>DB?flush():connect());
+})();
+
+/* 261225 r7：把連線從 boot 拆出來，斷線之後才有辦法重試（r1 就記著的待處理）。
+   原本開頁那一刻連不上，整個分頁的分數就都只留在本機，網路恢復也不會再連。 */
+let connecting=false;
+async function connect(){
+ if(DB||connecting)return; connecting=true;
  try{
-   SB=window.supabase.createClient(SUPA_URL,SUPA_KEY);
+   if(!SB)SB=window.supabase.createClient(SUPA_URL,SUPA_KEY);
    let {data:{session}}=await SB.auth.getSession();
    if(!session){const r=await SB.auth.signInAnonymously(); session=r.data&&r.data.session}
    ME=session&&session.user?session.user.id:null;
-   if(!ME){setConn(false,"本機模式：無法建立匿名身分");renderStats();return}
+   if(!ME)throw new Error("no identity");
    DB=true; setConn(true,"已連線：你的分數會計入全站匿名統計");
-   await pull();
-   setInterval(pull,30000);
- }catch(e){DB=null;setConn(false,"本機模式：統計服務連不上");renderStats()}
-})();
+   await pull(); await flush();
+ }catch(e){DB=null;setConn(false,"連不上統計服務，分數先存在這台裝置，恢復後會自動補傳");renderStats()}
+ connecting=false;
+}
+
+/* ===================== 待傳佇列 =====================
+   261225 r7。每一筆作答是一個 item，帶唯一編號 i。寫進資料庫時把編號一起記在
+   g.__q（最近 40 個），補傳前先看編號在不在 —— 「其實寫成功了、只是回應掉了」
+   的那種情況才不會算兩次。
+   未上線的頁面（LIVE===false）與沒有設定資料庫的環境都不進佇列：
+   那些頁面寫著「不計入全站統計」，事後偷偷補傳就是說謊。 */
+const K_PEND="arena.pending.v1", QUE_KEY="__q";
+const CAN_SYNC=()=>window.LIVE!==false&&!!SUPA_URL&&!!SUPA_KEY;
+const loadPend=()=>{try{const a=JSON.parse(localStorage.getItem(K_PEND)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}};
+const savePend=a=>{try{a.length?localStorage.setItem(K_PEND,JSON.stringify(a.slice(-200))):localStorage.removeItem(K_PEND)}catch(e){}};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+/* 把一筆作答併進 g。純函式，不碰網路也不碰畫面，單元測試直接呼叫它。
+   回傳新的 g；已經併過的原樣傳回。 */
+function applyItem(g,x){
+ const done=Array.isArray(g[QUE_KEY])?g[QUE_KEY]:[]; if(done.includes(x.i))return g;
+ const out=Object.assign({},g);
+ if(x.k==="choice"){
+  const old=g[x.g]&&g[x.g].a&&typeof g[x.g].a==="object"?g[x.g].a:{};
+  if(!Object.prototype.hasOwnProperty.call(old,x.q))out[x.g]={k:"choice",a:Object.assign({},old,{[x.q]:x.v})};
+ }else{
+  const b=gstat({g},x.g), hist=b.hist.slice(); hist[BK(x.s)]++;
+  const e={plays:b.plays+1,sum:b.sum+x.s,best:Math.max(b.best,x.s),hist};
+  /* 261224 r6：作品文字不再需要玩家勾選同意，最高分一律公佈。 */
+  if(x.s>=b.best){e.bestText=x.t;e.bestQ=x.q}
+  else if(b.bestText){e.bestText=b.bestText;e.bestQ=b.bestQ}
+  out[x.g]=e;
+ }
+ out[QUE_KEY]=done.concat(x.i).slice(-40);
+ return out;
+}
+/* 所有寫入都排隊，一次一筆。同時送兩筆的話，後到的舊資料會蓋掉先到的新資料。 */
+/* 讀到過自己的資料才准寫。upsert 是整筆覆蓋，沒讀到就寫等於用空資料蓋掉玩家的歷史紀錄
+   （原本的寫法就有這個洞：連上了但第一次 pull 失敗，下一次送出就會清空）。 */
+let loaded=false;
+let chain=Promise.resolve();
+const serial=f=>(chain=chain.then(f,f));
+async function upsertG(g){
+ const {error}=await SB.from("players").upsert({uid:ME,g,updated_at:new Date().toISOString()},{onConflict:"uid"});
+ if(error)throw error;
+}
+function setMine(g){const me=mydoc(); if(me)me.g=g; else ALL.push({id:ME,g})}
+const withProfile=g=>Object.assign({},g,{[PROF_KEY]:Object.assign({},g[PROF_KEY]||{},{nick:NICK.slice(0,16),anon:ANON})});
+/* 送一筆。先進佇列再送：送到一半關掉分頁，下次開還在。 */
+function send(x){
+ if(!CAN_SYNC())return;
+ x.i=newId(); savePend(loadPend().concat(x));
+ if(DB)return flush();
+}
+function flush(){return serial(async()=>{
+ if(!DB||!ME||!loaded)return;
+ const todo=loadPend(); if(!todo.length)return;
+ const doc=mydoc(); let g=doc&&doc.g?doc.g:{};
+ for(const x of todo)g=applyItem(g,x);
+ g=withProfile(g); setMine(g); renderStats();
+ try{
+  await upsertG(g);
+  const sent=new Set(todo.map(x=>x.i)); savePend(loadPend().filter(x=>!sent.has(x.i))); note("");
+ }catch(e){note(`有 ${todo.length} 筆還沒傳上去，恢復連線後會自動補傳。`)}
+})}
+
 
 async function pull(){
  if(!SB)return;
@@ -315,6 +387,16 @@ async function pull(){
    const {data,error}=await SB.from("players").select("uid,g").limit(1000);
    if(error)throw error;
    ALL=(data||[]).map(r=>({id:r.uid,g:r.g||{}}));
+   /* 一次只拉 1000 筆，自己可能不在裡面，那就單獨拉。拉不到要丟錯，不可以當成「沒有資料」。 */
+   if(ME&&!mydoc()){
+    const own=await SB.from("players").select("uid,g").eq("uid",ME).limit(1);
+    if(own.error)throw own.error;
+    if(own.data&&own.data[0])ALL.push({id:ME,g:own.data[0].g||{}});
+   }
+   loaded=true;
+   /* 還沒傳上去的先疊回自己那一筆，否則畫面上剛玩的分數會閃一下又消失 */
+   const pend=ME?loadPend():[];
+   if(pend.length){const d=mydoc(); setMine(pend.reduce(applyItem,d?d.g:{}))}
    note(""); renderStats();
  }catch(e){note("全站數據讀取失敗，以下只顯示本機紀錄。")}
 }
@@ -336,24 +418,15 @@ function renderStats(){
  else $("pc").textContent="寫完第一題，這裡就會出現你的位置。";
 }
 
-async function recordPlay(r){
- if(!DB||!ME)return;
+function recordPlay(r){
  /* 261224 r6：有髒話就**完全不寫進資料庫** —— 連 plays／sum／hist 都不寫。
     分數照樣即時算給玩家看（paint 已經跑完了），只是這一筆不進全站統計，
     也因此不會出現在作品總數與分數分布裡。使用者指定的行為。
     這一層是「不產生」，排行榜渲染那一層是「不顯示」，兩層都要有：
-    舊版客戶端或舊資料寫進去的東西，只有渲染那一層擋得住。 */
+    舊版客戶端或舊資料寫進去的東西，只有渲染那一層擋得住。
+    261225 r7：擋在進佇列之前，所以也不會事後被補傳上去。 */
  if(profane(r.text).length)return;
- const doc=mydoc(), b=gstat(doc,G.id), hist=b.hist.slice(); hist[BK(r.total)]++;
- const entry={plays:b.plays+1,sum:b.sum+r.total,best:Math.max(b.best,r.total),hist};
- /* 261224 r6：作品文字不再需要玩家勾選同意，最高分一律公佈。 */
- if(r.total>=b.best){entry.bestText=r.text.slice(0,70);entry.bestQ=r.q.slice(0,40)}
- else if(b.bestText){entry.bestText=b.bestText;entry.bestQ=b.bestQ}
- const g=Object.assign({},doc?doc.g:{}); g[G.id]=entry;
- g[PROF_KEY]=Object.assign({},profileOf(doc),{nick:NICK.slice(0,16),anon:ANON});
- try{const {error}=await SB.from("players").upsert({uid:ME,g,updated_at:new Date().toISOString()},{onConflict:"uid"});
-  if(error)throw error; const me=ALL.find(x=>x.id===ME); if(me)me.g=g; else ALL.push({id:ME,g}); renderStats()}
- catch(e){note("這一筆沒有計入全站統計。")}
+ send({k:"write",g:G.id,s:r.total,t:r.text.slice(0,70),q:r.q.slice(0,40)});
 }
 
 /* ===================== 排行榜 ===================== */
@@ -417,12 +490,11 @@ function paintNickNote(){
 async function saveProfile(){
  try{localStorage.setItem(K_NICK,NICK);localStorage.setItem(K_ANON,ANON?"1":"0")}catch(x){}
  paintNickNote();
- if(!SB||!DB||!ME)return;
- const doc=mydoc(), g=Object.assign({},doc?doc.g:{});
- g[PROF_KEY]=Object.assign({},profileOf(doc),{nick:NICK.slice(0,16),anon:ANON});
- try{const {error}=await SB.from("players").upsert({uid:ME,g,updated_at:new Date().toISOString()},{onConflict:"uid"});
-  if(error)throw error; const me=ALL.find(x=>x.id===ME); if(me)me.g=g; else ALL.push({id:ME,g});}
- catch(e){note("暱稱沒有存到伺服器，只存在這台裝置。")}
+ if(!SB||!DB||!ME||!loaded)return;
+ return serial(async()=>{
+  const doc=mydoc(), g=withProfile(doc&&doc.g?doc.g:{}); setMine(g);
+  try{await upsertG(g)}catch(e){note("暱稱沒有存到伺服器，只存在這台裝置。")}
+ });
 }
 $("optNick").oninput=e=>{NICK=e.target.value.slice(0,16);paintNickNote()};
 $("optNick").onchange=saveProfile;
