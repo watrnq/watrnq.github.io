@@ -372,3 +372,6 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .poem .pp b{display:block;font-size:13px;color:var(--cy)}
 @media (max-width:420px){.card{padding:20px 18px}.fold{padding:0}.dn b{font-size:46px}.first{padding:16px 18px 18px}}
 .readmore{display:block;margin-top:14px}
+#duelCard~#qCard .brief{font-size:17px;font-weight:500;line-height:1.7;letter-spacing:0}
+.brief[hidden],.lbl[hidden]{display:none}
+.notes.only{margin-top:0;font-size:16px}

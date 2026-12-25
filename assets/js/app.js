@@ -155,7 +155,12 @@ function render(){
     這不是裝飾 —— 第二軸是逐項比對這些欄位算出來的，玩家看不到就沒得查核。
     沒有 study 欄位的遊戲整區收起來，所以 g1、g2 的畫面一點都不動。 */
  /* 261225 r7：筆記。沒有 notes 的遊戲這一區不顯示 */
- const nt=$("qNotes");if(nt){nt.hidden=!q.notes;nt.innerHTML=q.notes?`<b>${esc(G.notesLabel||"採 訪 筆 記")}</b><ul>${q.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul><small>這些都是查證過的事實。要用哪幾條、要不要寫，你決定。</small>`:""}
+ /* 261225 r8（主持人定案）：素材不再用大字，看起來像現成的標題，會讓人照抄。
+    採訪筆記那幾款把素材放進筆記當第一條；筆記另有名字的（客服的「你做得到的事」）不是同一種東西，分開放。
+    qBrief 只是藏起來，內容照樣有，其他程式讀得到。 */
+ const inNotes=!!q.notes&&!G.notesLabel;
+ $("qBrief").hidden=inNotes; if($("briefLbl"))$("briefLbl").hidden=inNotes;
+ const nt=$("qNotes");if(nt){nt.classList.toggle("only",inNotes);nt.hidden=!q.notes;nt.innerHTML=q.notes?`<b>${esc(G.notesLabel||"採 訪 筆 記")}</b><ul>${(inNotes?[q.b,...q.notes]:q.notes).map(n=>`<li>${esc(n)}</li>`).join("")}</ul><small>這些都是查證過的事實。要用哪幾條、要不要寫，你決定。</small>`:""}
  paintStudy(q.study);
  /* 261225 r6（g4）：素材小工具。有些遊戲的素材不是一句話，是一個可以操作的東西
     （g4 的折線圖就是）。遊戲自己提供 G.material = {render(el,q), state()}；
