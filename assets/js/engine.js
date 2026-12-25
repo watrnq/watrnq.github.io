@@ -301,11 +301,30 @@ function copied(raw,q){
  src.flatMap(x=>[x,...x.split(/[，。；：！？\n「」]/)]).map(flatHan).filter(x=>CH(x)>=3).sort((a,b)=>CH(b)-CH(a)).forEach(x=>{rest=rest.split(x).join("")});
  return CH(rest)<=1?2:0;
 }
+/* 半形標點貼著中文字才算，「3.5 元」「10:30」不動；括號不管，選項常寫 (A) */
+const HALF={",":"，",".":"。","!":"！","?":"？",":":"：",";":"；"},ZH="[\\u3400-\\u9fff「」『』，。！？：；、]";
+const toFull=s=>{let t=String(s||"");
+ t=t.replace(new RegExp("("+ZH+"\\s?)\\.{3,}","g"),"$1…").replace(/"([^"\n]{1,60})"/g,(m,x)=>/[\u3400-\u9fff]/.test(x)?"「"+x+"」":m);
+ for(let i=0;i<3;i++)t=t.replace(new RegExp("("+ZH+") ?([,.!?:;]) ?","g"),(m,a,b)=>a+HALF[b]).replace(new RegExp("([,!?:;]) ?(?="+ZH+")","g"),(m,b)=>HALF[b]);
+ /* 句尾的英文句點、標點後面換行，前面是數字也算 */
+ if(/[\u3400-\u9fff]/.test(t))t=t.replace(/([0-9A-Za-z%）])([,.!?])(?=\s*$|[\n。，])/g,(m,a,b)=>a+HALF[b]);
+ return t};
+const HALF_SAY=["你是不是不知道怎麼打全形標點呀哈哈","半形標點也算你分，但是編輯看到會翻白眼哈哈","這個標點瘦瘦的，你忘記切全形了吧哈哈"];
+const halfJoke=t=>{let n=0;for(const c of t)n+=c.codePointAt(0);const m=(t.match(/[,.!?:;"]/)||[","])[0];
+ return HALF_SAY[n%HALF_SAY.length]+"。分數沒有扣，幫你換成"+(HALF[m]?"「"+HALF[m]+"」":"「」")+"再算。"};
 function withCopyRule(g){
  if(!g||g.kind!=="write"||typeof g.score!=="function")return g;
  const inner=g.score;
- g.score=function(raw,q,st){
-  const s=inner(raw,q,st),c=copied(raw,q); if(!c||s.copyDone)return s;
+ g.score=function(raw0,q,st){
+  /* 半形標點先換成全形再算分，所以打半形不會吃虧；只在畫面上笑一句（主持人要的） */
+  const raw=toFull(raw0),s=inner(raw,q,st),c=copied(raw,q);
+  if(raw!==raw0)s.wink=halfJoke(raw0);
+  /* 標題字數：g.maxLen。243 則真實標題中位數 28 字、九成在 33 字以內，所以定 35。可以送，但超過每字扣 2 分，最多扣 20 */
+  const over=g.maxLen?CH(raw.trim())-g.maxLen:0;
+  if(over>0){const cut=Math.min(20,over*2); s.appeal=s.total=Math.max(0,s.appeal-cut);
+   s.gateNote=[s.gateNote,`超過 ${g.maxLen} 字，吸引力少 ${cut} 分`].filter(Boolean).join("　");
+   s.tips.unshift(`多了 ${over} 個字。標題超過 ${g.maxLen} 字，讀者容易跳過。先刪掉不影響意思的字。`)}
+  if(!c||s.copyDone)return s;
   const f=c===1?.7:.85; s.appeal=s.total=Math.round(s.appeal*f);
   s.tricks.push(trickOf(c===1?"整句照抄素材":"只把素材接起來","silent","neutral","內容是真的，但每個字都是素材原本的，還沒有你的寫法。"));
   s.tips.unshift(c===1?"這是把素材整句貼上來。挑最重要的那件事，換成你自己的說法。":"事實挑對了，但都是原句。試著合成一句，用你平常說話的方式講。");

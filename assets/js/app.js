@@ -182,8 +182,8 @@ function render(){
 const KIND=()=>G.kind||"write";
 const KX=()=>{const k=KIND(); if(k==="write")return null;
  const x=(window.KINDS||{})[k]; if(!x)throw new Error("題型 "+k+" 沒有對應的 kind-"+k+".js"); return x};
-function count(){const n=CH($("input").value.trim());const c=$("cnt");c.textContent=n+" 字";
- c.className="cnt num"+(G.id==="clickbait"&&n>42?" warn":"");$("btnGo").disabled=n<4}
+function count(){const n=CH($("input").value.trim());const c=$("cnt");c.textContent=G.maxLen?`${n} / ${G.maxLen} 字`:n+" 字";
+ c.className="cnt num"+(G.maxLen&&n>G.maxLen?" warn":"");$("btnGo").disabled=n<4}
 
 function paint(r,q,still){
  $("editCard").style.display="none";
@@ -203,6 +203,7 @@ function paint(r,q,still){
  $("rankT").style.color=qk==="both"?"var(--gold)":qk==="appeal"?"var(--hot)":qk==="truth"?"var(--cy)":near?"var(--ink)":"var(--dim)";
  $("gnote").textContent=r.gateNote||"";
  $("yours").textContent=r.text; $("yours").classList.remove("full");
+ if($("wink")){$("wink").hidden=!r.wink;$("wink").textContent=r.wink||""}
  $("bars").innerHTML=r.parts.map(d=>`<div class="bar"><span>${d[0]}</span><div class="track"><div class="fill" style="background:${d[3]}"></div></div><span class="num">${d[1]}/${d[2]}</span></div>`).join("");
  requestAnimationFrame(()=>[...document.querySelectorAll("#bars .fill")].forEach((f,i)=>f.style.width=(r.parts[i][1]/r.parts[i][2]*100)+"%"));
  $("chips").innerHTML=(r.good.map(g=>`<span class="chip p">${esc(g)}</span>`).join("")+r.bad.map(b=>`<span class="chip n">${esc(b)}</span>`).join(""))||`<span class="chip">沒有偵測到任何技巧</span>`;

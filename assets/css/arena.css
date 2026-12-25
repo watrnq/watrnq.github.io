@@ -375,3 +375,4 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 #duelCard~#qCard .brief{font-size:17px;font-weight:500;line-height:1.7;letter-spacing:0}
 .brief[hidden],.lbl[hidden]{display:none}
 .notes.only{margin-top:0;font-size:16px}
+.wink{margin-top:10px;font-size:14px;color:var(--gold)}

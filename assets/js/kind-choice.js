@@ -110,7 +110,7 @@ function paintPoem(q){
  const el=$("cPoem"),x=q.full; if(!el)return; el.hidden=!x; if(!x)return;
  const mark=s=>esc(s).replace(/【([^】]*)】/g,"<mark>$1</mark>");
  el.innerHTML=`<div class="lbl">讀 原 文</div><h3>${esc(x.t)}</h3><div class="po">${x.o.split("\n").map(l=>`<div>${mark(l)}</div>`).join("")}</div>`+
-  `<div class="pp"><b>白話</b>${esc(x.p)}</div>`+(x.n?`<div class="pp"><b>多知道一點</b>${esc(x.n)}</div>`:"");
+  (x.p?`<div class="pp"><b>白話</b>${esc(x.p)}</div>`:"")+(x.n?`<div class="pp"><b>多知道一點</b>${esc(x.n)}</div>`:"");
 }
 /* 分享：今日一題分享成績；平常複製這一題的連結，用教室模式開，朋友看到的就是同一題 */
 function paintShare(r){
