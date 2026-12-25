@@ -8,6 +8,11 @@
 {{ with .Content }}<div class="lede">{{ . }}</div>{{ end }}
 
 {{ $games := where (where .Pages "Layout" "game") "Params.live" "!=" false }}
+<a class="gcard daycard" href="{{ (site.GetPage "/writing-arena/today").RelPermalink }}">
+  <span class="gi">📅</span><span style="flex:1;min-width:0">
+  <span class="gt">今日一題</span>
+  <span class="gg">每天一題，所有人都一樣。玩完跟朋友比成績</span></span>
+</a>
 <nav class="games" id="games">
 {{- /*  用 ByWeight 不是 ByParam "weight" —— weight 是 Hugo 的內建欄位，
     會被提升到 .Weight，.Params.weight 是空的，ByParam 會回傳空集合。  */ -}}

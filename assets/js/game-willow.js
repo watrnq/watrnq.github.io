@@ -60,7 +60,7 @@ function score14(raw,q){
   foot:(a,tr)=>`會轉傳的人：<b>${a}%</b>　查得到根據的機會：<b>${clamp(tr,0,100)}%</b>（純屬娛樂）`};
 }
 (window.GAMES=window.GAMES||[]).push(
-{id:"willow",kind:"write",claim:{"誰說的":["憑空出現","拿可能當盾牌"],"怎麼知道的":[],"管到哪裡":[]},icon:"🎓",name:"聽說有研究",tag:"沒有根據的話，要怎麼聽起來像有",
+{id:"willow",notesLabel:"你 問 到 的 細 節",kind:"write",claim:{"誰說的":["憑空出現","拿可能當盾牌"],"怎麼知道的":[],"管到哪裡":[]},icon:"🎓",name:"聽說有研究",tag:"沒有根據的話，要怎麼聽起來像有",
  pack:"tw-hedge",truthDir:"p-high",truthLabel:"可 檢 證 性",parLabel:"根 據 攤 開 的 版 本",altLabel:"有 研 究 撐 腰 的 版 本",
  goal:"目標：素材給你一個說法，還有它真正的根據。寫一句話，讓人相信它。送審後會看：讀者有沒有辦法自己去查。",
  ask:"寫一句很有說服力的話…",aura:["rgba(34,224,214,.16)","rgba(139,123,255,.16)"],score:score14,

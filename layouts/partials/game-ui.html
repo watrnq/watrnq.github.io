@@ -7,6 +7,7 @@
 <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">本機模式：分數只存在這台裝置</span></div>
 
 <div class="classbox" id="classBox"></div>
+<div class="daybox" id="dayBox" hidden></div>
 
 {{/* 261225 r7：題目區依 game_kind 分派。write 是下面這一整段，其他題型各自一份 partial。 */}}
 {{- $kind := .Params.game_kind | default "write" -}}
@@ -82,6 +83,7 @@
     <div class="par"><div class="parL" id="parAL"></div><div class="parT" id="parT"></div><div class="parS num" id="parS"></div></div>
     <div class="par alt"><div class="parL" id="parBL"></div><div class="parT" id="altT"></div><div class="parS num" id="altS"></div></div>
   </section>
+  <section class="card duelbox" id="dayShare" hidden></section>
   <section class="card duelbox" id="duelBox" hidden></section>
   <div class="next"><button class="go" id="btnNext">下一題</button><button class="ghost" id="btnRetry">重寫這題</button></div>
 </div>

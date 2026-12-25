@@ -7,6 +7,7 @@ weight: 22
 game_id: button
 game_kind: write
 pack: tw-forward
+notes: tw
 # 第一版，14 題，先不上線。
 live: false
 icon: 🌅

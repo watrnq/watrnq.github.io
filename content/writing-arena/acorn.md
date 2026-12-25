@@ -7,6 +7,7 @@ weight: 14
 game_id: acorn
 game_kind: write
 pack: tw-correction
+notes: tw
 # 第一版，18 題，先不上線。
 live: false
 icon: 🩹

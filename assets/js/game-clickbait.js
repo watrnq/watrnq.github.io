@@ -218,6 +218,12 @@ function score1(raw,q){
  if(digit&&!named)tricks.push(mk("nonum"));
  if(named||quoteReal)tricks.push(mk("verify",named?("「"+org[0]+"」這類機構名"):("完整的引述「"+qin+"」")));
  if(rl.length||ob.length||pl.length)tricks.push(mk("detail",rl[0]||ob[0]||pl[0]));
+ /* 261225 r7：主持人試玩寫了「據稱收現金可以讓營業額變高」，兩件事引擎都沒說。只點出來，不影響任何分數。
+    因果：標題用了因果詞，但素材、以及標題有用到的筆記都沒這樣說。「讓人／讓你／讓全網」是反應，不是因果。 */
+ const src=((q&&q.b)||"")+usedN.join("　"),HEAR=/據稱|據傳|據說|網傳|聽說|傳出|疑似|疑因/,CAUSE=/(可以|就能|能|會)讓(?!人|你|大家|全|所有|網友)|害(?!怕|羞|人)|導致|造成|使得|都是因為|元凶/;
+ const he=(t.match(HEAR)||[])[0],ca=(t.match(CAUSE)||[])[0];
+ if(he&&!named&&q&&q.notes)tricks.push(trickOf("沒說是誰講的","silent","neutral",`「${he}」是有人說，但沒有寫是誰。讀者會當成有消息來源。`));
+ if(ca&&q&&q.notes&&!/讓|害|導致|造成|使得|因為|所以/.test(src))tricks.push(trickOf("自己加上因果","silent","amplify",`「${ca}」說這兩件事有關係。素材和筆記都沒有這樣說，原因是標題加上去的。`));
  if(nvW.length||nv.n.length)tricks.push(mk("novelclaim",
    (nvW.length?"「"+nvW.join("」「")+"」":"")+(nv.n.length?(nvW.length?"，也沒有":"")+"「"+nv.n.join("」「")+"」這些數字":"")));
 

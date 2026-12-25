@@ -93,6 +93,7 @@ function paintResult(q){
  const st=r.st;
  $("cStat").textContent=st&&st.n>=MIN_N?`全站第一次作答的 ${st.n} 人裡，${Math.round(st.c[q.ans]/st.n*100)}% 選對。`:"";
  $("btnNext").textContent=S.i>=S.queue.length-1?"看總成績":"下一題";
+ if(window.DAILY)window.DAILY.done(r);
  box.classList.add("on");
 }
 function answer(sure){

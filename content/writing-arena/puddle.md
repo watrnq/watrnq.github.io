@@ -7,6 +7,7 @@ weight: 6
 game_id: puddle
 game_kind: write
 pack: tw-apology
+notes: tw
 # 第一版，24 題，還沒對照真實聲明校準，先不上線。
 live: false
 icon: 🙇

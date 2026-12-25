@@ -112,7 +112,7 @@ function score8(raw,q){
 }
 
 (window.GAMES=window.GAMES||[]).push(
-{id:"puddle",kind:"write",claim:{"做錯什麼":["不講是什麼事","推給感受"],"誰受影響":[],"誰做錯的":["推給別人"],"怎麼補救":["空頭行動"],"何時、找誰":[]},icon:"🙇",name:"道歉聲明",tag:"聽起來很誠懇，和真的有認錯，是兩件事",
+{id:"puddle",notesLabel:"開 會 時 確 認 的 事",kind:"write",claim:{"做錯什麼":["不講是什麼事","推給感受"],"誰受影響":[],"誰做錯的":["推給別人"],"怎麼補救":["空頭行動"],"何時、找誰":[]},icon:"🙇",name:"道歉聲明",tag:"聽起來很誠懇，和真的有認錯，是兩件事",
  pack:"tw-apology",truthDir:"p-high",truthLabel:"承 擔 度",
  parLabel:"負 責 的 版 本",altLabel:"很 誠 懇 但 沒 承 認 的 版 本",
  goal:"目標：替出包的人寫一份聲明，讓大家消氣。送審後會另外拿一張查核表對：做錯什麼、誰受影響、誰做錯的、怎麼補救，你講了幾項。",

@@ -311,3 +311,10 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .notes ul{margin:6px 0 8px;padding-left:20px}
 .notes li{margin:4px 0;overflow-wrap:anywhere}
 .notes small{font-size:12px;color:var(--dim)}
+
+/* 261225 r7 第九批：今日一題 */
+.daybox{margin:0 0 18px;padding:12px 16px;border:1px solid var(--gold);border-radius:12px;font-size:14px;line-height:1.7}
+.daybox b{color:var(--gold)}
+.daycard{border-color:var(--gold)!important;margin-bottom:14px}
+.dcard{margin:0 0 14px;padding:14px 16px;border-radius:10px;background:rgba(0,0,0,.35);font:inherit;font-size:15px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+.classroom #dayShare,.dueling .daybox{display:none!important}

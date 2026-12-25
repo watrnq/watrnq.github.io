@@ -10,6 +10,15 @@ const GAMES=window.GAMES||[];
 const URLQ=(()=>{try{return new URLSearchParams(location.search)}catch(e){return new URLSearchParams("")}})();
 const CLASS=URLQ.get("class")==="1";
 if(CLASS){window.LIVE=false; document.body.classList.add("classroom")}
+/* ===================== 今日一題 =====================
+   261225 r7 第九批。/today/ 會轉到今天那一款的 ?day=1。日期一律用台灣時間，大家換題的時刻才會一樣。
+   哪一款：上線的遊戲輪流（window.DAYIDS，Hugo 產生）。哪一題：由日期算，不用存在任何地方。
+   網址上的遊戲不是今天那款就當一般頁面，舊連結不會壞。教室模式優先。 */
+const DAYNO=()=>Math.floor((Date.now()+288e5)/864e5);
+const DAYIDS=window.DAYIDS||[];
+const DAY=!CLASS&&URLQ.get("day")==="1"&&DAYIDS.length>0&&GAMES.length>0&&DAYIDS[DAYNO()%DAYIDS.length]===GAMES[0].id;
+let dayUsed=false;
+const dayIdx=()=>(Math.floor(DAYNO()/DAYIDS.length)*37+11)%G.topics.length;
 const askedIdx=()=>{ if(!CLASS)return [];
  const out=(URLQ.get("q")||"").split(",").map(x=>x.trim()).filter(Boolean).map(x=>{
   const byId=G.topics.findIndex(t=>t.id===x); return byId>=0?byId:/^\d+$/.test(x)?+x-1:-1});
@@ -52,6 +61,7 @@ function setGame(id,keep){
 function newRound(){
  const ask=askedIdx();
  if(ask.length){S={queue:ask,i:0,total:0,results:[],text:"",shown:null};return render()}
+ if(DAY&&!dayUsed){dayUsed=true;S={queue:[dayIdx()],i:0,total:0,results:[],text:"",shown:null};return render()}
  let p=poolIdx(); if(!p.length){CAT="全部";p=poolIdx();drawCats()}
  S={queue:shuffle(p).slice(0,Math.min(5,p.length)),i:0,total:0,results:[],text:"",shown:null};
  render();
@@ -115,7 +125,7 @@ function paintMaterial(q){
 
 function render(){
  const q=G.topics[S.queue[S.i]]; if(!q)return;
- paintClass();
+ paintClass(); if(window.DAILY)window.DAILY.paint();
  if(KX())return KX().render(q);
  $("qBrief").textContent=q.b; $("qFormat").textContent=q.f; $("qCat").textContent=q.c;
  $("qDiff").textContent="難度 "+"★".repeat(q.d)+"☆".repeat(3-q.d);
@@ -245,6 +255,7 @@ function paint(r,q,still){
  $("btnNext").textContent=S.i>=S.queue.length-1?"看總成績":"下一題";
  $("result").classList.add("on");
  if(window.DUEL)window.DUEL.offer(r,q);
+ if(window.DAILY)window.DAILY.done(r);
  if(!still)$("result").scrollIntoView({behavior:"smooth",block:"start"});
 }
 /* 補回一項：整份重算，等第、招式、提示才會一起對上。第一軸不變，所以總分與排行榜都不動。 */

@@ -69,6 +69,12 @@ Build output (`public/`) is not committed. GitHub Pages is served from the Actio
 
 Append `?class=1` to any game URL: no database, no local records, no leaderboard. `&q=3,12` picks prompts by number (choice games use item ids). New prompts must be appended at the end of a bank, or old links will point at the wrong one.
 
+## Daily challenge
+
+`/writing-arena/today/` redirects to today's game with `?day=1`. Live games rotate by date (Taiwan time) and the prompt is derived from the date, so nothing is stored server-side. The rotation logic lives in both `assets/js/app.js` and `layouts/writing-arena/today.html`; keep them in sync. Share text never contains the player's sentence or the answer.
+
+Link preview images are in `static/og/`, one per live game.
+
 ## Challenge links
 
 After scoring, a player can share their sentence as a link (`#d=...`, see `assets/js/duel.js`). The text lives only in the URL fragment and is never written to the database. Everything after `#` is untrusted: it is length-limited, checked for URLs, contact details and profanity, rendered as text, and re-scored on open.

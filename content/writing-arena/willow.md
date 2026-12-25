@@ -7,6 +7,7 @@ weight: 11
 game_id: willow
 game_kind: write
 pack: tw-hedge
+notes: tw
 # 第一版，20 題，先不上線。
 live: false
 icon: 🎓

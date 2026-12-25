@@ -279,6 +279,6 @@ function writeGame(sp){
  };
  const claim={}; sp.claimMap.forEach(([n,...off])=>claim[n]=off);
  const g={kind:"write",truthDir:"p-high",claim,score,topics:PK.topics};
- ["id","icon","name","tag","pack","truthLabel","parLabel","altLabel","goal","ask","aura","quads","ranks"].forEach(k=>{if(sp[k]===undefined)throw new Error(sp.id+" 缺 "+k);g[k]=sp[k]});
+ ["id","icon","name","tag","pack","truthLabel","parLabel","altLabel","goal","ask","aura","quads","ranks"].forEach(k=>{if(sp[k]===undefined)throw new Error(sp.id+" 缺 "+k);g[k]=sp[k]}); if(sp.notesLabel)g.notesLabel=sp.notesLabel;
  (window.GAMES=window.GAMES||[]).push(g);
 }

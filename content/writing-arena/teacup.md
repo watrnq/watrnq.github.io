@@ -7,6 +7,7 @@ weight: 8
 game_id: teacup
 game_kind: write
 pack: tw-sponsor
+notes: tw
 # 第一版，20 題，還沒對照真實業配文校準，先不上線。
 live: false
 icon: 🎁
