@@ -72,6 +72,18 @@ function hitsEx(t,arr,ok){
  return hits(s,arr);
 }
 
+/* 261225 r7：隨機暱稱。詞庫在 pack-<語域>-nick.js，形狀：
+     mood 形容、who 主角（兩段用 glue 接起來）、solo 單獨成立的整句、max 長度上限。
+   約四分之一出 solo，其餘組合。太長或含不雅字詞就重抽；抽 30 次都不行就回 solo 第一個。
+   rnd 可以換掉，單元測試才能把每一種組合都走過。 */
+function makeNick(P,rnd){
+ const R=rnd||Math.random, one=a=>a[Math.floor(R()*a.length)];
+ for(let i=0;i<30;i++){
+  const s=R()<.25?one(P.solo):one(P.mood)+P.glue+one(P.who);
+  if(s.length<=P.max&&!profane(s).length)return s;
+ }
+ return P.solo[0];
+}
 const CH=s=>[...s].length;
 const band=s=>s>=8.5?3:s>=6.5?2:s>=4?1:0;
 function repeated(s){for(let i=0;i<s.length-5;i++){const g=s.slice(i,i+3);if(/[，。、！？「」\s]/.test(g))continue;if(s.indexOf(g,i+3)>-1)return true}return false}

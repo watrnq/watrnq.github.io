@@ -22,7 +22,7 @@ function setGame(id,keep){
  const g=GAMES.find(x=>x.id===id); if(!g)return;
  G=g; CAT="全部";
  document.body.style.setProperty("--aura1",g.aura[0]); document.body.style.setProperty("--aura2",g.aura[1]);
- $("input").placeholder=g.ask; $("gGoal").textContent=g.goal;
+ if($("input"))$("input").placeholder=g.ask; $("gGoal").textContent=g.goal;
  drawGames(); drawCats();
  if(!keep)newRound();
  renderStats();
@@ -91,6 +91,7 @@ function paintMaterial(q){
 
 function render(){
  const q=G.topics[S.queue[S.i]]; if(!q)return;
+ if(KX())return KX().render(q);
  $("qBrief").textContent=q.b; $("qFormat").textContent=q.f; $("qCat").textContent=q.c;
  $("qDiff").textContent="難度 "+"★".repeat(q.d)+"☆".repeat(3-q.d);
  $("qHint").textContent="提示："+q.h;
@@ -111,8 +112,13 @@ function render(){
 }
 /* 261223 r4b：kind 決定介面與統計怎麼分派（write 寫作題／choice 選擇題／config 配置題）。
    沒有這個欄位，詩詞作家那款的邏輯會漏回這支檔案 —— 那正是 RULES 第 2 節禁止的事。
-   目前只有 write 有實作，其餘先走同一條路並在主控台留話，等各自的介面進來。 */
+   261225 r7：這個函式 r4b 就寫好了，卻一直沒有人呼叫（第 23 節 r）。現在有讀取端了：
+   write 是這支檔案內建的流程，KX() 回 null；其他題型各自一支 kind-<題型>.js，
+   註冊在 window.KINDS，這裡只在 render／endRound／renderStats／board 四處轉交。
+   沒有實作的題型直接丟錯，不默默退回寫作題 —— 那會畫出一個送不出去的輸入框。 */
 const KIND=()=>G.kind||"write";
+const KX=()=>{const k=KIND(); if(k==="write")return null;
+ const x=(window.KINDS||{})[k]; if(!x)throw new Error("題型 "+k+" 沒有對應的 kind-"+k+".js"); return x};
 function count(){const n=CH($("input").value.trim());const c=$("cnt");c.textContent=n+" 字";
  c.className="cnt num"+(G.id==="clickbait"&&n>42?" warn":"");$("btnGo").disabled=n<4}
 
@@ -222,6 +228,7 @@ function next(){ if(S.i>=S.queue.length-1)return endRound();
  S.i++; S.text=""; S.shown=null; render(); snap(); $("qCard").scrollIntoView({behavior:"smooth",block:"start"}) }
 function retry(){ if(S.shown){S.total-=S.shown.total;S.results.pop()} S.shown=null;S.text="";render();$("input").focus();snap() }
 function endRound(){
+ if(KX())return KX().end();
  const avg=Math.round(S.total/Math.max(1,S.queue.length)), rk=G.ranks.find(x=>avg>=x[0]);
  $("endT").textContent=G.name+"：一輪結束";
  $("endS").textContent=`${S.queue.length} 題　平均吸引力 ${avg}　平均真實性 ${Math.round(S.results.reduce((a,r)=>a+(r.truth||0),0)/Math.max(1,S.results.length))}`;
@@ -287,7 +294,7 @@ let SB=null;
     recordPlay 也有 if(!DB||!ME)return 擋著，連不上就不會寫。
     嚴格比對 ===false，所以沒有帶旗標的舊頁面行為不變。 */
  if(window.LIVE===false){
-   setConn(false,"這款還在重做，分數只存在這台裝置，不計入全站統計");renderStats();return}
+   setConn(false,"這款還沒正式上線，分數只存在這台裝置，不計入全站統計");renderStats();return}
  if(!SUPA_URL||!SUPA_KEY||!window.supabase){
    setConn(false,"本機模式：分數只存在這台裝置，沒有跨使用者統計");renderStats();return}
  try{
@@ -313,6 +320,7 @@ async function pull(){
 }
 
 function renderStats(){
+ if(KX())return KX().stats();
  const hist=Array(10).fill(0); let plays=0,sum=0,best=0,users=0;
  if(DB){for(const d of ALL){const g=gstat(d,G.id); if(!g.plays)continue;
    users++;plays+=g.plays;sum+=g.sum;best=Math.max(best,g.best);for(let i=0;i<10;i++)hist[i]+=g.hist[i]}}
@@ -360,6 +368,8 @@ const BOARD_N=20;
 async function board(){
  $("mBoard").classList.add("on");
  $("boardT").textContent=G.name+" 名人堂";
+ if(KX()){$("boardS").textContent=DB?KX().boardSub:"只存在這台裝置的瀏覽器裡";
+  $("boardList").innerHTML=KX().board(!!DB);return}
  $("boardS").textContent=DB?`全站排行前 ${BOARD_N} 名，最高分作品會公開顯示`:"只存在這台裝置的瀏覽器裡";
  if(DB){
   /* 兩道過濾都要：
@@ -385,11 +395,15 @@ if(_games)_games.onclick=e=>{const b=e.target.closest(".gcard");if(!b)return;
  setGame(b.dataset.g);window.scrollTo({top:0,behavior:"smooth"});snap()};
 $("cats").onclick=e=>{const b=e.target.closest(".cat");if(!b)return;
  CAT=b.dataset.c;drawCats();newRound();snap();window.scrollTo({top:0,behavior:"smooth"})};
-$("btnGo").onclick=submit; $("btnNext").onclick=next; $("btnRetry").onclick=retry;
+$("btnNext").onclick=next;
+/* 輸入框那一組只有寫作題有。選擇題的按鈕由 kind-choice.js 自己綁。 */
+if($("input")){
+ $("btnGo").onclick=submit; $("btnRetry").onclick=retry;
+ $("input").addEventListener("input",()=>{S.text=$("input").value;count()});
+ $("input").addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter")submit()});
+}
 $("btnSkip").onclick=()=>{const alt=shuffle(poolIdx()).find(i=>!S.queue.includes(i));
  if(alt!=null)S.queue[S.i]=alt;S.text="";S.shown=null;render();snap()};
-$("input").addEventListener("input",()=>{S.text=$("input").value;count()});
-$("input").addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter")submit()});
 $("btnBoard").onclick=board; $("boardClose").onclick=()=>$("mBoard").classList.remove("on");
 /* 261224 r6：暱稱與匿名。改了之後要立刻寫回 Supabase，否則玩家改完暱稱
    要等到下一次送出才生效 —— 那會讓人以為沒存到。 */
@@ -412,6 +426,11 @@ async function saveProfile(){
 }
 $("optNick").oninput=e=>{NICK=e.target.value.slice(0,16);paintNickNote()};
 $("optNick").onchange=saveProfile;
+/* 261225 r7：隨機暱稱。詞庫在 pack-<語域>-nick.js。
+   只在玩家按下去時才填，不自動幫人取名 —— 「不填就是匿名」是介面和隱私權頁寫好的承諾。 */
+const _dice=$("btnDice"), _np=(window.PACKS||{})[window.NICK_PACK];
+if(_dice){if(!_np)_dice.style.display="none";
+ else _dice.onclick=()=>{NICK=$("optNick").value=makeNick(_np);saveProfile()}}
 $("optAnon").onchange=e=>{ANON=e.target.checked;saveProfile()};
 $("endAgain").onclick=()=>{$("mEnd").classList.remove("on");newRound();snap();window.scrollTo({top:0,behavior:"smooth"})};
 /* 261223 r5：獨立頁面之後輪播沒有意義（一頁一款），模板改成輸出一個

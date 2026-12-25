@@ -1,0 +1,31 @@
+{{- /*  選擇題的介面（261225 r7）。由 game-ui.html 依 game_kind 選用，
+    id 都是 kind-choice.js 直接抓的，改名等於改程式。
+    數據卡、名人堂、結束彈窗和寫作題共用，留在 game-ui.html。  */ -}}
+<section class="card" id="qCard">
+  <div class="goal" id="gGoal"></div>
+  <div class="lbl">題 目</div>
+  <div class="brief" id="qBrief">載入中…</div>
+  <div class="meta"><span class="tag" id="qCat"></span><span class="tag" id="qFormat"></span><span class="tag g" id="qDiff"></span></div>
+  <div class="opts" id="opts"></div>
+  <div class="confrow" id="confRow">
+    <div class="conftip" id="confTip"></div>
+    <div class="row">
+      <button class="go" id="btnSure" disabled>我很確定</button>
+      <button class="go alt" id="btnUnsure" disabled>不太確定</button>
+      <button class="ghost" id="btnSkip">換一題</button>
+    </div>
+  </div>
+</section>
+
+<div id="result">
+  <section class="card" aria-live="polite">
+    <div class="lbl">解 答</div>
+    <div class="chead" id="cHead"></div>
+    <div class="csub" id="cSub"></div>
+    <div class="cmoved" id="cMoved"></div>
+    <div class="cwhy" id="cWhy"></div>
+    <div class="csrc" id="cSrc"></div>
+    <div class="cstat" id="cStat"></div>
+  </section>
+  <div class="next"><button class="go" id="btnNext">下一題</button></div>
+</div>

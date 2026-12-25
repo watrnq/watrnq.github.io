@@ -6,6 +6,13 @@
 <nav class="cats" id="cats"></nav>
 <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">本機模式：分數只存在這台裝置</span></div>
 
+{{/* 261225 r7：題目區依 game_kind 分派。write 是下面這一整段，其他題型各自一份 partial。 */}}
+{{- $kind := .Params.game_kind | default "write" -}}
+{{- if eq $kind "choice" }}
+{{ partial "game-ui-choice.html" . }}
+{{- else if ne $kind "write" }}
+{{- errorf "game-ui.html：%s 的 game_kind 是 %q，還沒有對應的介面" .File.Path $kind }}
+{{- else }}
 <section class="card" id="qCard">
   <div class="goal" id="gGoal"></div>
   <div class="lbl">本 回 素 材</div>
@@ -73,16 +80,21 @@
   <div class="next"><button class="go" id="btnNext">下一題</button><button class="ghost" id="btnRetry">重寫這題</button></div>
 </div>
 
+{{- end }}
+
+{{- $choice := eq $kind "choice" }}
 <section class="card stats" id="statsCard">
   <div class="lbl">全 站 數 據</div>
   <div class="sgrid">
     <div class="stat"><b class="num" id="sUsers">—</b><span>參與人數</span></div>
-    <div class="stat"><b class="num" id="sPlays">—</b><span>作品總數</span></div>
-    <div class="stat"><b class="num" id="sAvg">—</b><span>平均分數</span></div>
-    <div class="stat"><b class="num" id="sBest">—</b><span>全站最高</span></div>
+    <div class="stat"><b class="num" id="sPlays">—</b><span>{{ if $choice }}作答題數{{ else }}作品總數{{ end }}</span></div>
+    <div class="stat"><b class="num" id="sAvg">—</b><span>{{ if $choice }}首答答對率{{ else }}平均分數{{ end }}</span></div>
+    <div class="stat"><b class="num" id="sBest">—</b><span>{{ if $choice }}很確定卻選錯{{ else }}全站最高{{ end }}</span></div>
   </div>
+  {{- if not $choice }}
   <div class="hist" id="hist"></div>
   <div class="hax" id="hax"></div>
+  {{- end }}
   <div class="pc" id="pc"></div>
   {{/* 261224 r6：原本是「自願公開」的勾選框。最高分作品改成直接公佈，
        玩家能選的只剩要不要匿名，所以這裡換成暱稱欄位＋匿名開關。 */}}
@@ -90,8 +102,9 @@
     <label class="nickrow">
       <span>暱稱</span>
       <input type="text" id="optNick" maxlength="16" placeholder="不填就是匿名" autocomplete="off">
+      <button type="button" class="dice" id="btnDice" aria-label="隨機取一個暱稱" title="隨機取一個">🎲</button>
     </label>
-    <label class="anonrow"><input type="checkbox" id="optAnon"><span>匿名發表（作品照樣會公開，只是不顯示暱稱）</span></label>
+    <label class="anonrow"><input type="checkbox" id="optAnon"><span>{{ if $choice }}匿名（名人堂只顯示「匿名」）{{ else }}匿名發表（作品照樣會公開，只是不顯示暱稱）{{ end }}</span></label>
     <div class="note" id="nickNote"></div>
   </div>
   <div class="note" id="statsNote"></div>
@@ -106,6 +119,7 @@
 <div class="modal" id="mEnd"><div class="sheet">
   <h2 id="endT">一輪結束</h2><p class="sub" id="endS"></p>
   <div class="grade" id="endG"></div>
+  {{- if $choice }}<div class="endnote" id="endNote"></div>{{ end }}
   <div id="endBreak" style="margin-top:14px"></div>
   <button class="go" id="endAgain">再來一輪</button>
   <a class="ghost" href="{{ with $arena }}{{ .RelPermalink }}{{ else }}/writing-arena/{{ end }}">回入口看別款</a>

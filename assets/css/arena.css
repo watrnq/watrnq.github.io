@@ -235,3 +235,37 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .wrow label{color:var(--dim);min-width:62px}
 .wrow input[type=range]{flex:1;accent-color:var(--gold)}
 .wval{font-family:var(--mono);min-width:44px;text-align:right;color:var(--cy)}
+
+/* ---------- 選擇題（261225 r7，kind-choice.js） ----------
+   沿用既有色票，不新增顏色：正解綠、很確定卻選錯桃紅、有保留金黃。 */
+.opts{display:grid;gap:10px;margin-top:18px}
+.opt{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:baseline;width:100%;text-align:left;background:#ffffff08;border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--ink);transition:border-color .15s,background .15s}
+.opt:hover:enabled{border-color:#ffffff3d}
+.opt:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.opt:disabled{cursor:default}
+.opt.on{border-color:var(--cy);background:#22e0d614}
+.opt .ot{font-size:16.5px;font-weight:700;line-height:1.6;overflow-wrap:anywhere}
+.opt .omark{grid-column:1/-1;font-size:12.5px;font-weight:700}
+.opt .onote{grid-column:1/-1;font-size:13.5px;color:var(--dim);line-height:1.65}
+.opt .opct{font-size:12.5px;color:var(--dim)}
+.opt.right{border-color:#5ee08a88;background:#5ee08a12}
+.opt.right .omark{color:var(--ok)}
+.opt.wrong{border-color:#ff2d7888;background:#ff2d7812}
+.opt.wrong .omark{color:var(--hot)}
+.opt.off .ot{color:var(--dim)}
+.confrow{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)}
+.conftip{font-size:13.5px;color:var(--dim)}
+.confrow .go{padding:13px 22px}
+.go.alt{background:#ffc54d1c;border:1px solid #ffc54d66;color:var(--gold)}
+.chead{font-size:21px;font-weight:900;line-height:1.4}
+.csub{font-size:14px;color:var(--dim);margin-top:4px}
+.cmoved{display:inline-block;margin-top:14px;font-size:12.5px;padding:4px 10px;border-radius:7px;background:#ffc54d12;border:1px solid #ffc54d33;color:var(--gold)}
+.cwhy{margin-top:12px;font-size:15.5px;line-height:1.75}
+.csrc,.cstat{margin-top:10px;font-size:12.5px;color:var(--dim)}
+.cstat:empty{display:none}
+.endnote{margin-top:10px;font-size:14px;color:var(--dim);line-height:1.7}
+.cconf{font-size:12px;font-weight:700;text-align:right}
+/* 隨機暱稱 */
+.dice{flex:0 0 auto;width:38px;height:38px;border-radius:9px;background:#ffffff0d;border:1px solid var(--line);font-size:17px;line-height:1}
+.dice:hover{border-color:#ffffff33}
+.dice:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
