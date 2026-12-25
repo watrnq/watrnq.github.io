@@ -161,7 +161,16 @@ const lvOf=(ep,mech)=>(ep==="false-claim"||mech==="compress")?"hard"
      items   [[名稱, 拿到, 上限], …]
      dodges  [[成立?, 招名, 扣幾分], …]
    題材閘門只乘正分，負分全額（和 g1 的真實性閘門同一個理由）。 */
+/* 玩家按了「我有寫」的項目。引擎認不出每一種講法（沒看過的誠實句大約四分之一會漏），
+   所以讓玩家自己補回來。第二軸不進排行榜也不上傳，補了只影響他自己看到的分數。
+   map 的形狀 {項目: [連帶撤回的招名]}，由遊戲註冊的 claim 欄位提供。 */
+let CLAIM={names:[],map:{}};
+const withClaim=(names,map,f)=>{CLAIM={names,map:map||{}};try{return f()}finally{CLAIM={names:[],map:{}}}};
 function checklist(items,dodges,gate,floor){
+ if(CLAIM.names.length){
+  const off=CLAIM.names.flatMap(n=>CLAIM.map[n]||[]);
+  items=items.map(x=>CLAIM.names.includes(x[0])?[x[0],x[2],x[2]]:x); dodges=dodges.filter(d=>!off.includes(d[1]));
+ }
  const jumps=dodges.filter(d=>d[0]).map(d=>d[1]);
  const fk=Math.max(dodges.reduce((a,d)=>a+(d[0]?-d[2]:0),0),floor);
  const g1="linear-gradient(90deg,#5ee08a,#22e0d6)",g2="linear-gradient(90deg,#22e0d6,#8b7bff)";
@@ -176,3 +185,17 @@ const trickOf=(n,ep,mech,e)=>({n,ep,mech,lv:lvOf(ep,mech),e});
    理由見 kind-choice.js 檔首。 */
 const choiceScore=(q,at,sure)=>{const right=at===q.ans;
  return {right,cal:sure?(right?100:0):50,quad:sure?(right?"knew":"fooled"):(right?"lucky":"humble")}};
+
+/* 261225 r7 第五批：查核表遊戲共用的句型。
+   原本只認題庫列好的詞，玩家換個講法就被說沒寫（104 句誠實版漏判 36%，道歉與業配各約一半）。
+   這裡認的是「幾個人」「試了多久」這種形狀，題庫的詞仍然優先。
+   量法：writing-arena_backup/tool/261225_r7_para_check.js */
+const CNUM="(?:\\d[\\d,]*|[一二兩三四五六七八九十百千半幾]+)";
+/* 有數量的人：「80 位同學」「三棟住戶」。只有「客人」不算 —— 「感謝客人」不是講出誰受影響 */
+const RE_PEOPLE=new RegExp("(?<!每|任何)"+CNUM+"(?!些|切|家人|般)"+"\\s*(?:多)?(?:位|個|名|組|戶|棟)?\\s*[^，。\\d]{0,4}(?:人|客人|讀者|會員|住戶|同學|學生|玩家|同事|團員|顧客|員工|用戶|旅客|戶|組客人)(?<!一家人|每一個人|一般人)");
+/* 做了多久或幾次：動詞和數量在同一個分句，先後都可以 */
+const RE_TRIED=new RegExp("(?:用|試|開|寫|洗|戴|帶|住|玩|坐|待|看|練|裝|噴|睡|塞|問|量|算|數|查|翻|測|比對|吃|去|充|放|聽)[^，。]{0,10}?"+CNUM+"\\s*(?:個)?(?:多)?(?:天|週|禮拜|星期|月|年|次|小時|鐘頭|晚|章|下午|座位|人|隻)|"+CNUM+"\\s*(?:個)?(?:天|週|禮拜|次|小時|個月|晚)(?:下來|都|後|才)");
+/* 中文數字轉阿拉伯數字，只處理 1–99，給「素材有沒有這個數字」用 */
+const CN={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+const cnNums=t=>(String(t).match(/[一二兩三四五六七八九十]+/g)||[]).map(w=>{
+ if(!w.includes("十"))return w.length===1?CN[w]:null; const [a,b]=w.split("十"); return (a?CN[a]:1)*10+(b?CN[b]:0)}).filter(Boolean).map(String);

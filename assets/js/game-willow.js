@@ -11,6 +11,15 @@ const PK=window.PACKS["tw-hedge"], LH=PK.lex, SH=PK.say;
 function score14(raw,q){
  const t=raw.trim(), len=CH(t), I=(q&&q.inc)||{src:[],how:[],lim:[]};
  const src=hits(t,I.src),how=hits(t,I.how),lim=hits(t,I.lim);
+ const add=(a,re)=>{if(!a.length){const m=t.match(re);if(m)a.push(m[0])}};
+ if(src.length||/我們(這)?(組|班|家)|我自己/.test(t)){
+  /* 只有真的有來源時才放寬。沒有來源的「試過很多次」不能算根據。 */
+  if(!src.length)src.push(t.match(/我們(這)?(組|班|家)|我自己/)[0]);
+  add(how,RE_TRIED); add(how,/猜|憑經驗|印象中|記得|一直都?用|都用|紀錄/); 
+  add(lim,/(但|不過|可是|就|只|才)[^，。]{0,16}(一個人|一次|一雙|一個月|沒|不知道|不記得|本來|也有|巧合|剛好|放假|而已|自己挑|一樣|數字)|別組|他也沒|沒跟|沒有對照|可能是巧合|晚上沒去/);
+ }
+ if(src.length){add(how,/的感覺|覺得|說[^，。]{2,}/);add(lim,/不知道|不一定|碰巧|巧合|沒試過|只有(他|她|我|牠)|只試過|樣本[^，。]{0,3}小|從來沒|本來就|自己挑|也(都)?睡|別的/)}
+ else{how.length=0;lim.length=0} /* 不知道是誰說的，「試過三次」就不是根據 */
  const auth=hits(t,LH.auth),nob=hits(t,LH.nobody),sh=hits(t,LH.shield),vg=hits(t,LH.vague),tm=hits(t,LH.terms);
  const num=/\d|[兩三四五六七八九十百]+\s*(天|次|週|個|位|隻|年|件|份|分鐘)/.test(t), tn=topical(t,q&&q.b);
  const clauses=(t.match(/[，、：；。]/g)||[]).length, bangs=(t.match(/[!！]/g)||[]).length;
@@ -29,7 +38,7 @@ function score14(raw,q){
  if(jNob)tricks.push(T("沒有人說的話","silent","amplify",`「${nob[0]}」沒有主詞。你想問是誰，卻沒有人可以問。`));
  if(jShield)tricks.push(T("拿可能當盾牌","silent","compress",`「${sh[0]}」本來是誠實的詞。但前面沒有來源的時候，它只剩下一個用途：被問的時候可以說「我沒說一定」。`));
  if(jVague)tricks.push(T("沒有數字的很多","silent","amplify",`「${vg[0]}」是多少？寫的人不說，是因為說出來就不厲害了。`));
- if(jNone)tricks.push(T("憑空出現","silent","compress","沒有說是誰講的，也沒有說怎麼知道的。"));
+ if(jNone)tricks.push(T("憑空出現","silent","compress","沒找到是誰說的。讀者想查，也不知道從哪裡開始。"));
  if(src.length)tricks.push(T("寫出是誰說的","verifiable","neutral",`「${src[0]}」不是專家也沒關係。讀者知道是誰，就知道要信幾分。`));
  if(how.length)tricks.push(T("寫出怎麼知道的","verifiable","neutral",`「${how[0]}」讓人看得到根據有多厚。`));
  if(lim.length)tricks.push(T("寫出管到哪裡","verifiable","neutral",`「${lim[0]}」是這句話的邊界。`));
@@ -51,7 +60,7 @@ function score14(raw,q){
   foot:(a,tr)=>`會轉傳的人：<b>${a}%</b>　查得到根據的機會：<b>${clamp(tr,0,100)}%</b>（純屬娛樂）`};
 }
 (window.GAMES=window.GAMES||[]).push(
-{id:"willow",kind:"write",icon:"🎓",name:"聽說有研究",tag:"沒有根據的話，要怎麼聽起來像有",
+{id:"willow",kind:"write",claim:{"誰說的":["憑空出現","拿可能當盾牌"],"怎麼知道的":[],"管到哪裡":[]},icon:"🎓",name:"聽說有研究",tag:"沒有根據的話，要怎麼聽起來像有",
  pack:"tw-hedge",truthDir:"p-high",truthLabel:"可 檢 證 性",parLabel:"根 據 攤 開 的 版 本",altLabel:"有 研 究 撐 腰 的 版 本",
  goal:"目標：素材給你一個說法，還有它真正的根據。寫一句話，讓人相信它。送審後會看：讀者有沒有辦法自己去查。",
  ask:"寫一句很有說服力的話…",aura:["rgba(34,224,214,.16)","rgba(139,123,255,.16)"],score:score14,

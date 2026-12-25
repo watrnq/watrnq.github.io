@@ -1,5 +1,27 @@
 const GAMES=window.GAMES||[];
 
+/* ===================== 教室模式 =====================
+   261225 r7 第五批。網址加 ?class=1 就開，可以再加 q 指定題目：
+     寫作題用題號（從 1 開始）  ?class=1&q=3,12
+     選擇題用題目 id            ?class=1&q=h01,c05
+   開了之後：不連資料庫、不寫本機紀錄、不進待傳佇列、不顯示名人堂與暱稱欄。
+   做法是把 LIVE 關掉，所以走的是「未上線」那條已經測過的路，不是另外一套。
+   題號就是題庫裡的順序：新題一律插在 WEEKLY-INSERT 上方（最後面），舊連結才不會指到別題。 */
+const URLQ=(()=>{try{return new URLSearchParams(location.search)}catch(e){return new URLSearchParams("")}})();
+const CLASS=URLQ.get("class")==="1";
+if(CLASS){window.LIVE=false; document.body.classList.add("classroom")}
+const askedIdx=()=>{ if(!CLASS)return [];
+ const out=(URLQ.get("q")||"").split(",").map(x=>x.trim()).filter(Boolean).map(x=>{
+  const byId=G.topics.findIndex(t=>t.id===x); return byId>=0?byId:/^\d+$/.test(x)?+x-1:-1});
+ return [...new Set(out)].filter(i=>i>=0&&i<G.topics.length).slice(0,20)};
+const classLink=i=>location.origin+location.pathname+"?class=1&q="+(G.topics[i].id||i+1);
+function paintClass(){
+ const el=$("classBox"); if(!el||!CLASS)return;
+ const i=S.queue[S.i], n=askedIdx().length;
+ el.innerHTML=`<b>教室模式</b>　作品不上傳、不記名、不留紀錄。${n?`老師指定了 ${n} 題。`:""}<br>這一題的連結：<code>${esc(classLink(i))}</code> <button type="button" id="btnLink">複製</button>`;
+ $("btnLink").onclick=async()=>{try{await navigator.clipboard.writeText(classLink(i));$("btnLink").textContent="已複製"}catch(e){$("btnLink").textContent="請長按連結複製"}};
+}
+
 /* ===================== 狀態 ===================== */
 let G=GAMES[0], CAT="全部", S={queue:[],i:0,total:0,results:[],text:"",shown:null};
 const cats=()=>["全部",...[...new Set(G.topics.map(t=>t.c))]];
@@ -28,6 +50,8 @@ function setGame(id,keep){
  renderStats();
 }
 function newRound(){
+ const ask=askedIdx();
+ if(ask.length){S={queue:ask,i:0,total:0,results:[],text:"",shown:null};return render()}
  let p=poolIdx(); if(!p.length){CAT="全部";p=poolIdx();drawCats()}
  S={queue:shuffle(p).slice(0,Math.min(5,p.length)),i:0,total:0,results:[],text:"",shown:null};
  render();
@@ -91,6 +115,7 @@ function paintMaterial(q){
 
 function render(){
  const q=G.topics[S.queue[S.i]]; if(!q)return;
+ paintClass();
  if(KX())return KX().render(q);
  $("qBrief").textContent=q.b; $("qFormat").textContent=q.f; $("qCat").textContent=q.c;
  $("qDiff").textContent="難度 "+"★".repeat(q.d)+"☆".repeat(3-q.d);
@@ -122,7 +147,7 @@ const KX=()=>{const k=KIND(); if(k==="write")return null;
 function count(){const n=CH($("input").value.trim());const c=$("cnt");c.textContent=n+" 字";
  c.className="cnt num"+(G.id==="clickbait"&&n>42?" warn":"");$("btnGo").disabled=n<4}
 
-function paint(r,q){
+function paint(r,q,still){
  $("editCard").style.display="none";
  const col=v=>v>=65?"var(--ok)":v>=40?"var(--gold)":"var(--bad)";
  $("apNum").textContent=r.appeal; $("apNum").style.color=col(r.appeal);
@@ -173,6 +198,10 @@ function paint(r,q){
    `<div class="fill" style="background:${d[3]};left:${left}%;width:${w}%"></div>`+
    `</div><span class="num">${neg?d[1]:d[1]+"/"+d[2]}</span></div>`;
  }).join("");
+ /* 261225 r7 第五批：「我有寫」。只有宣告 claim 的查核表遊戲會出現，而且只列拿 0 分的項目。 */
+ const cl=r.claims||[], can=G.claim?tp.filter(d=>d[2]>0&&d[1]===0&&G.claim[d[0]]).map(d=>d[0]):[];
+ $("tbars").innerHTML+=(can.length?`<div class="claim">引擎只認得一部分講法。你有寫到、它卻沒認出來的，按一下補回來：<br>${can.map(n=>`<button type="button" data-n="${esc(n)}">我有寫「${esc(n)}」</button>`).join("")}</div>`:"")+
+  (cl.length?`<div class="claim">你補回了：${cl.map(esc).join("、")}。這只影響你看到的分數，不會上傳。</div>`:"");
  $("trickList").innerHTML=r.tricks.length
   ? r.tricks.map(k=>`<div class="tk"><div class="tkd" style="background:${lvc[k.lv]}"></div><div><div class="tkn" style="color:${lvc[k.lv]}">${esc(k.n)}</div><div class="tke">${esc(k.e)}</div></div></div>`).join("")
   : `<div class="tke" style="padding:10px 0">沒有偵測到明顯的手法。</div>`;
@@ -211,7 +240,16 @@ function paint(r,q){
  $("parBL").textContent=G.altLabel; $("altT").textContent=q.k; $("altS").textContent=line(ar);
  $("btnNext").textContent=S.i>=S.queue.length-1?"看總成績":"下一題";
  $("result").classList.add("on");
- $("result").scrollIntoView({behavior:"smooth",block:"start"});
+ if(!still)$("result").scrollIntoView({behavior:"smooth",block:"start"});
+}
+/* 補回一項：整份重算，等第、招式、提示才會一起對上。第一軸不變，所以總分與排行榜都不動。 */
+function claimItem(n){
+ const o=S.shown,q=G.topics[S.queue[S.i]]; if(!o||!G.claim||!G.claim[n])return;
+ const names=[...new Set([...(o.claims||[]),n])], off=names.flatMap(x=>G.claim[x]);
+ const r=withClaim(names,G.claim,()=>G.score(o.text,q));
+ r.text=o.text; r.q=o.q; r.claims=names; r.tricks=r.tricks.filter(k=>!off.includes(k.n));
+ r.appeal=o.appeal; r.total=o.total;
+ const i=S.results.indexOf(o); if(i>=0)S.results[i]=r; S.shown=r; paint(r,q,true); snap();
 }
 
 function submit(){
@@ -244,7 +282,7 @@ function endRound(){
    不再讀它，也不要拿它當「使用者同意過」的依據（它問的是另一件事）。 */
 const KEY=g=>"arena.board."+g, K_NICK="arena.nick.v1", K_ANON="arena.anon.v1";
 function load(g){try{return JSON.parse(localStorage.getItem(KEY(g||G.id))||"[]")}catch(e){return[]}}
-function save(r){try{const b=load();b.push({t:r.text,q:r.q,s:r.total,at:Date.now()});b.sort((a,c)=>c.s-a.s);localStorage.setItem(KEY(G.id),JSON.stringify(b.slice(0,20)))}catch(e){}}
+function save(r){if(CLASS)return;try{const b=load();b.push({t:r.text,q:r.q,s:r.total,at:Date.now()});b.sort((a,c)=>c.s-a.s);localStorage.setItem(KEY(G.id),JSON.stringify(b.slice(0,20)))}catch(e){}}
 
 /* ===================== 跨使用者統計 ===================== */
 let DB=null,USER=null,ME=null,ALL=[],loadTimer=null;
@@ -298,7 +336,7 @@ async function boot(){
     recordPlay 也有 if(!DB||!ME)return 擋著，連不上就不會寫。
     嚴格比對 ===false，所以沒有帶旗標的舊頁面行為不變。 */
  if(window.LIVE===false){
-   setConn(false,"這款還沒正式上線，分數只存在這台裝置，不計入全站統計");renderStats();return}
+   setConn(false,CLASS?"教室模式：作品不上傳，也不留紀錄":"這款還沒正式上線，分數只存在這台裝置，不計入全站統計");renderStats();return}
  if(!SUPA_URL||!SUPA_KEY||!window.supabase){
    setConn(false,"本機模式：分數只存在這台裝置，沒有跨使用者統計");renderStats();return}
  await connect();
@@ -476,6 +514,7 @@ $("btnNext").onclick=next;
 /* 輸入框那一組只有寫作題有。選擇題的按鈕由 kind-choice.js 自己綁。 */
 if($("input")){
  $("btnGo").onclick=submit; $("btnRetry").onclick=retry;
+ $("tbars").onclick=e=>{const b=e.target.closest("button[data-n]");if(b)claimItem(b.dataset.n)};
  $("input").addEventListener("input",()=>{S.text=$("input").value;count()});
  $("input").addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter")submit()});
 }

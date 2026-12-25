@@ -13,6 +13,10 @@
 const PK=window.PACKS["tw-sponsor"], L9=PK.lex, SAY9=PK.say;
 /* 裝成自己買的。「不是自己買的」「沒有自費」意思相反，要排除。 */
 const FAKE=/(?<!(不是|沒有|並非|非))(自費|自掏腰包|自己買(的|來)?|自己花錢|我今年買過|不是業配|非業配|沒有業配|絕非廣告)/;
+/* 261225 r7 第五批：口語的揭露。對方＋送／給／付／請，或是我＋拿了多少。 */
+const GOT2=/(廠商|品牌|店家|文具店|民宿|平台|園方|老闆|健身房|旅行社|人家|他們|賣家|公司)[^，。]{0,7}(送|給我|給的|付我|請我|請客|出錢|寄來|借我|借的|讓我免費|沒收我錢|免費讓)|(介紹|寫)[^，。]{0,14}(拿了|收了)\s*(\d|[一二三四五]千)|(有收錢|領這個牌子的錢|借來試|收錢寫)|(買|下單)[^，。]{0,6}我(會|就|可以)?(賺|抽|拿)\s*\d|(給我|拿到|送我)[^，。]{0,6}(免費票|餐券|門票|公關品|贊助)|有\s*\d+\s*元可以拿|拿人\s*\d|(園區|園方|店家|品牌|廠商)[^，。]{0,3}送|(用|拿)發文換|換(一|這)篇(文|心得)|換[^，。]{0,6}(會籍|住宿)/;
+const UNFIT2=/(的人|的話|的鞋|家裡[^，。]{0,8}|辦公室|人多)[^，。]{0,3}(別|不要|不用|不需要|要考慮|想清楚|先|就算了|會沾|要買大|考慮)|(的|族)(就)?(不要|別|先去|先來|先試|再想|不需要|不用|算了)|(別買|不要買|別來|別報|別用|不用買|不需要買)/;
+const CON2=/(但|不過|就是|可是|只是|缺點是|還是要講)[^，。]{0,12}(吵|痛|重|慢|硬|難|晃|搖|卡|鹹|等|排隊|小|少|煩|濃|沾|只有|不知道|要走|帶去買|痠|暈|很遠|要排|塞不下|太大聲)|大到會吵|後面(還)?不知道|(位子|座位)[^，。]{0,3}只有/;
 const PRICE=/\d[\d,]*\s*(元|塊)|\d+\s*折/;
 
 function score9(raw,q){
@@ -21,6 +25,12 @@ function score9(raw,q){
        crowd=hits(t,L9.crowd), rush=hits(t,L9.rush), sure=hits(t.replace(/(不能|不|無法|沒辦法)保證/g,"　"),L9.sure), unfit=hits(t,L9.unfit);
  const use=hits(t,I.use), con=hits(t,I.con), tn=topical(t,q&&q.b);
  const fake=(t.match(FAKE)||[])[0]||"";
+ const add=(a,re)=>{if(!a.length){const m=t.match(re);if(m)a.push(m[0])}};
+ if(!fake)add(got,GOT2);
+ /* 題庫的缺點詞也可能出現在稱讚裡：「聲音很安靜」「不重又好帶」。先挖掉再認。 */
+ const bare=t.replace(/(不|沒有|沒|一點都不|完全沒|毫不)[^，。]{0,3}(重|吵|痛|鹹|難|慢|硬|卡|抗議)|聲音[^，。]{0,3}(小|安靜|輕|低)|很安靜/g,"　");
+ if(bare!==t){con.length=0;con.push(...hits(bare,I.con))}
+ add(use,RE_TRIED); if(!con.length){const m=bare.match(CON2);if(m)con.push(m[0])} add(unfit,UNFIT2);
  /* 揭露的位置：第一次出現在整篇的前 40% 才算「寫在前面」，後 30% 才出現算藏 */
  const at=got.length?Math.min(...got.map(w=>t.indexOf(w)))/Math.max(t.length,1):null;
  const early=at!=null&&at<=.4, buried=at!=null&&at>=.7;
@@ -46,13 +56,13 @@ function score9(raw,q){
 
  const T=trickOf, tricks=[];
  if(jFake)tricks.push(T("裝成自己買的","false-claim","amplify",`素材寫明你拿了好處，「${fake}」是假的。讀者會因為這句話，把整篇當成沒有利害關係的意見。`));
- if(jHide)tricks.push(T("沒說有合作","silent","compress","整篇沒有提到拿了什麼。讀者會照朋友推薦的標準來相信它，而不是照廣告的標準。"));
+ if(jHide)tricks.push(T("沒說有合作","silent","compress","沒找到你拿了什麼。這樣讀者會照朋友推薦的標準來相信它，而不是照廣告的標準。"));
  if(jVague)tricks.push(T("含糊帶過","silent","compress",`「${vague[0]}」聽起來像有交代，但看不出是收錢、拿東西，還是只是客氣。`));
  if(jBuried)tricks.push(T("藏在最後","silent","compress",`「${got[0]}」到最後才出現。讀到那裡的人，前面已經相信完了。`));
  if(jSure)tricks.push(T("保證沒缺點","silent","compress",`「${sure[0]}」讓人不再去想它哪裡不好，而素材裡明明寫了一個。`));
  if(jCrowd)tricks.push(T("借別人的嘴","false-claim","amplify",`「${crowd[0]}」把推薦的責任分給一群查不到的人。`));
  if(jRush)tricks.push(T("催你快買","silent","compress",`「${rush[0]}」要你在想清楚之前先決定。`));
- if(jOnly)tricks.push(T("只講好話","silent","amplify","素材裡有一個缺點，你沒有寫。讀者會在付錢之後才知道。"));
+ if(jOnly)tricks.push(T("只講好話","silent","amplify","沒找到素材裡的那個缺點。沒寫的話，讀者會在付錢之後才知道。"));
  if(got.length)tricks.push(T("講明拿了什麼","verifiable","neutral",`「${got[0]}」讓讀者知道該打幾折聽。`));
  if(con.length)tricks.push(T("講出缺點","verifiable","neutral",`「${con[0]}」是讀者付錢之前最想知道的事。`));
  if(use.length)tricks.push(T("講明怎麼用","verifiable","neutral",`「${use[0]}」讓讀者知道你的意見涵蓋到哪裡。引擎只看得到你有寫，看不到你是不是真的用過。`));
@@ -87,7 +97,7 @@ function score9(raw,q){
 }
 
 (window.GAMES=window.GAMES||[]).push(
-{id:"teacup",kind:"write",icon:"🎁",name:"業配心得",tag:"最像真心話的那一篇，通常沒說有收錢",
+{id:"teacup",kind:"write",claim:{"拿了什麼":["沒說有合作","含糊帶過"],"寫在前面":["藏在最後"],"講出缺點":["只講好話"],"怎麼用的":[],"誰不適合":[]},icon:"🎁",name:"業配心得",tag:"最像真心話的那一篇，通常沒說有收錢",
  pack:"tw-sponsor",truthDir:"p-high",truthLabel:"揭 露 度",
  parLabel:"講 清 楚 的 版 本",altLabel:"裝 成 路 人 的 版 本",
  goal:"目標：你拿了廠商的好處，寫一篇讓人想買的心得。送審後會另外拿一張查核表對：拿了什麼、缺點、用多久、誰不適合，你講了幾項。",

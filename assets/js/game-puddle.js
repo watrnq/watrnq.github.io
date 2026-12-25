@@ -19,6 +19,10 @@ const FEEL=/(感到|覺得|產生|易生)?(不舒服|不愉快|不快|不滿意|
 /* 第一人稱認帳：主詞是自己，後面接的是自己做的那件事 */
 const OWN=/(我們|本店|本公司|我)[^。！？，]{0,14}(沒有|沒寫|沒說|忘記|漏|錯|拖|罵|用了|染壞|當機|播出了|上架了|印錯|把(?!關))|是我(們)?(的錯|不對|沒有)|我們的(疏失|錯)|讓 ?\d+ 個人被/;
 /* 「我們沒有錯」「我們沒有疏失」和上面長得一樣，意思相反 */
+/* 261225 r7 第五批：口語的認帳。「我們忘了」「被我們洗成」「是我們印錯」都要認得。 */
+const OWN2=/(我們|本店|本公司|我|人資|老師|店員)[^。！？，]{0,12}(忘|漏|錯|貼反|搞|弄丟|弄壞|沒講|沒說|沒寫|沒通知|沒換|沒貼|沒有備份|沒有問|算成|打翻|拖|罵|貼出來|裝到|只寄|少寄|多收|多罰|收了兩次|壞)|被我們[^。！？，]{1,8}|是我們[^。！？，]{0,6}(忘|漏|錯|反|不對|沒)|是(我們|我(?!們))(?!的?(初衷|榮幸|堅持|宗旨|目標|承諾)|一直以來)[^。！？，]{1,12}|(我|我們)[^。！？，]{0,6}(登錯|登了兩次|當掉|沒訂|沒核對|沒更新|沒打電話|扣了兩|沒放|沒送)|門禁[^。！？，]{0,8}壞/;
+const FIX2=/(退錢|退回|退一半|退掉|會退|可以退|來退|退給|可以換|換大一號|換新|不收錢|不收費|重抽|重寄|重換|重做|補送|補給|多給|送到每|拿回去|還給|匯過去|已經拿掉|刪了|請[^，。]{0,6}刪掉|救回來|加密碼|道歉了|明天寄|今天寄|今天匯|改成下個月|重來一次|前退到|退[一二三四五六七八九半]成|會籍[^，。]{0,4}補)|(會|都|可以|今天|每人|課|錢|費)[^，。]{0,3}(退(?!步)|補(?!強|足說明)|賠|還給)|送水|全部寄/;
+const WHO2=/(害|讓|對|影響到?)[^，。]{0,8}(客人|讀者|會員|住戶|同學|學生|玩家|同事|團員|大家|攝影師|原作者)[^，。]{0,8}(對不起|抱歉|白|進不|來不及|沒|等|餓|站|很)|(會員|住戶|客人|大家|同學|玩家)[^，。感支]{0,4}(進不來|來不及|沒水|白跑|都不能)|攝影師的|催我的|得獎的人|得獎者|整棟|會員[^，。]{0,10}(關在|進不)|要退錢的/;
 const DENY=/(我們|本店|本公司|我)[^。！？，]{0,6}(沒有|沒|並無|無)(任何)?(錯|疏失|責任|過失)/;
 const WHEN=/\d+\s*(天|日|小時|週|個月)內|\d+ ?月 ?\d+ ?日|今天|明天|本週[一二三四五六日]|下週[一二三四五六日]|本週|\d+ 天後|下個月/;
 const NUM=/\d/;
@@ -28,8 +32,14 @@ function score8(raw,q){
  const sorry=hits(t,L8.sorry), pose=hits(t,L8.pose), warm=hits(t,L8.warm), act=hits(t,L8.act),
        fix=hits(t,L8.fix), contact=hits(t,L8.contact), blame=hits(t,L8.blame),
        shrink=hits(t,L8.shrink), hazy=hits(t,L8.hazy);
- const what=hits(t,I.what), who=hits(t,I.who), own=OWN.test(t)&&!DENY.test(t), when=WHEN.test(t);
- const tn=topical(t,q&&q.b), clauses=(t.match(/[，、：；。]/g)||[]).length, bangs=(t.match(/[!！]/g)||[]).length;
+ const tn=topical(t,q&&q.b), own=(OWN.test(t)||OWN2.test(t))&&!DENY.test(t), when=WHEN.test(t);
+ const what=hits(t,I.what), who=hits(t,I.who);
+ /* 有認帳、講的又是這件事，就算講明做錯什麼，不必用題庫那幾個字 */
+ if(!what.length&&own&&tn>=1){const m=t.match(OWN2)||t.match(OWN); if(m)what.push(m[0])}
+ /* 沒有數量的「讓客人⋯」只在自己認了帳的時候才算，否則「造成客人不便」也會拿到分 */
+ if(!who.length){const m=t.match(RE_PEOPLE)||(own&&!COND.test(t)?t.match(WHO2):null); if(m)who.push(m[0])}
+ if(!fix.length){const m=t.match(FIX2); if(m)fix.push(m[0])}
+ const clauses=(t.match(/[，、：；。]/g)||[]).length, bangs=(t.match(/[!！]/g)||[]).length;
  const cond=COND.test(t), feel=(t.match(FEEL)||[])[0]||"";
 
  /* ===== 六種閃躲 ===== */
@@ -65,7 +75,7 @@ function score8(raw,q){
  if(jFeel)tricks.push(T("推給感受","silent","compress",`「${feel}」把問題從你做的事，搬到對方的反應上。道歉的對象變成他的心情，不是你的錯。`));
  if(jBlame)tricks.push(T("推給別人","silent","amplify",`「${blame[0]}」出現了，但沒有一句是「我們」做錯的。可以交代原因，前提是先認自己那一份。`));
  if(jShrink)tricks.push(T("縮小範圍","silent","compress",`「${shrink[0]}」先替讀者決定了這件事不嚴重。`));
- if(jHazy)tricks.push(T("不講是什麼事","silent","compress",`${hazy.length?`「${hazy[0]}」`:"整篇"}沒有說出做錯了什麼。沒看過新聞的人讀完，不會知道你在為什麼道歉。`));
+ if(jHazy)tricks.push(T("不講是什麼事","silent","compress",`${hazy.length?`「${hazy[0]}」沒有說出是什麼事。`:"沒找到做錯了什麼。"}沒看過新聞的人讀完，不會知道你在為什麼道歉。`));
  if(jEmpty)tricks.push(T("空頭行動","silent","amplify",`「${act[0]}」聽起來有在處理，但沒有人查得到你做了什麼。`));
  if(c1)tricks.push(T("講明做錯什麼","verifiable","neutral",`「${what[0]}」是事情本身，不是形容。`));
  if(c2)tricks.push(T("講出誰受影響","verifiable","neutral",`「${who[0]}」讓當事人知道你在對他說話。`));
@@ -102,7 +112,7 @@ function score8(raw,q){
 }
 
 (window.GAMES=window.GAMES||[]).push(
-{id:"puddle",kind:"write",icon:"🙇",name:"道歉聲明",tag:"聽起來很誠懇，和真的有認錯，是兩件事",
+{id:"puddle",kind:"write",claim:{"做錯什麼":["不講是什麼事","推給感受"],"誰受影響":[],"誰做錯的":["推給別人"],"怎麼補救":["空頭行動"],"何時、找誰":[]},icon:"🙇",name:"道歉聲明",tag:"聽起來很誠懇，和真的有認錯，是兩件事",
  pack:"tw-apology",truthDir:"p-high",truthLabel:"承 擔 度",
  parLabel:"負 責 的 版 本",altLabel:"很 誠 懇 但 沒 承 認 的 版 本",
  goal:"目標：替出包的人寫一份聲明，讓大家消氣。送審後會另外拿一張查核表對：做錯什麼、誰受影響、誰做錯的、怎麼補救，你講了幾項。",

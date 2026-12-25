@@ -6,6 +6,8 @@
 <nav class="cats" id="cats"></nav>
 <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">本機模式：分數只存在這台裝置</span></div>
 
+<div class="classbox" id="classBox"></div>
+
 {{/* 261225 r7：題目區依 game_kind 分派。write 是下面這一整段，其他題型各自一份 partial。 */}}
 {{- $kind := .Params.game_kind | default "write" -}}
 {{- if eq $kind "choice" }}

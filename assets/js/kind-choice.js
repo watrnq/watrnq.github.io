@@ -25,8 +25,8 @@
 (function(){
 const MIN_N=10;   /* 首答人數不到這個數就不顯示百分比，三個人的 67% 沒有意義 */
 const LK=()=>"arena.choice."+G.id;
-const loadA=()=>{try{const a=JSON.parse(localStorage.getItem(LK())||"{}");return a&&typeof a==="object"?a:{}}catch(e){return{}}};
-const saveA=a=>{try{localStorage.setItem(LK(),JSON.stringify(a))}catch(e){}};
+const loadA=()=>{if(CLASS)return{};try{const a=JSON.parse(localStorage.getItem(LK())||"{}");return a&&typeof a==="object"?a:{}}catch(e){return{}}};
+const saveA=a=>{if(CLASS)return;try{localStorage.setItem(LK(),JSON.stringify(a))}catch(e){}};
 /* 別人的資料來自資料庫，形狀不能信任：不是陣列、題目已下架、選項超出範圍的都丟掉 */
 function answers(raw){
  const out={}; if(!raw||typeof raw!=="object")return out;

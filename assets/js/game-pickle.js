@@ -14,9 +14,9 @@ function score17(raw,q){
  const who=hits(t,I.who),res=hits(t,I.res),lim=hits(t,I.lim);
  const em=hits(t,L.em),hy=hits(t,L.hy),vg=hits(t,L.vg),cS=hits(t,L.cS),th=hits(t,L.th),cr=hits(t,L.cr),crR=hits(t,L.crR);
  const heat=[...new Set([...em,...th,...crR.filter(w=>cr.length||em.includes(w)),...hy.filter(w=>!/^(一定)$/.test(w)),...hits(t,["怒","暴增","暴漲","驚險","驚見","喊停","飆破","嚇壞","慘了","吐出","變天","走入歷史","哭喊","閃辭"])])];
- const tease=[...new Set([...vg,...cS,...hits(t,["這句話","這個數字","這個價","這個位子","這個後果","這個動作","說出原因","原因是","秘密","內幕","找到了","是這個"])])];
+ const tease=[...new Set([...vg,...cS,...hits(t,["這句話","這個數字","這個價","這個位子","這個後果","這個動作","這樣說","重大消息","說出原因","原因是","秘密","內幕","找到了","是這個"])])];
  const bangs=(t.match(/[!！]/g)||[]).length, tn=topical(t,F), clauses=(t.match(/[，、：；]/g)||[]).length;
- const made=nums(t).filter(n=>!nums(F).includes(n)&&!nums(q&&q.p).includes(n));
+ const made=nums(t).filter(n=>!nums(F).includes(n)&&!cnNums(F).includes(n)&&!nums(q&&q.p).includes(n));
  /* ===== 還想點 ===== */
  const hk=clamp((len>=10?8:2)+heat.length*7+tease.length*6+(bangs?3:0)+(/[卻但]|反而|只|原本|平常|從.+[到變增]/.test(t)?7:0),0,30);
  const cc=clamp((/\d|[兩三四五六七八九十]+\s*(天|位|人|條|間|點|樓|週|倍|度)/.test(t)?10:0)+who.length*6+lim.length*4,0,30);
@@ -33,7 +33,7 @@ function score17(raw,q){
  if(jTease)tricks.push(T("還在吊胃口","silent","compress",`「${tease[0]}」把答案留在內文裡。實際情況只有一句話，寫得下。`));
  if(jReact)tricks.push(T("借別人的反應","false-claim","amplify",`「${cr[0]}${crR[0]}」不在實際情況裡。`));
  if(jMade)tricks.push(T("多了一個數字","false-claim","amplify",`「${made[0]}」不在素材裡。降火的時候最怕不小心加東西。`));
- if(jRes)tricks.push(T("結果沒講","silent","compress","讀者看完標題，還是不知道後來怎麼了。"));
+ if(jRes)tricks.push(T("結果沒講","silent","compress","沒找到結果。讀者看完標題，還是不知道後來怎麼了。"));
  if(res.length)tricks.push(T("講出結果","verifiable","neutral",`「${res[0]}」就是讀者想知道的那件事。`));
  if(lim.length)tricks.push(T("講出條件","verifiable","neutral",`「${lim[0]}」讓人知道這件事有多大。`));
  const good=[],bad=[];
@@ -55,7 +55,7 @@ function score17(raw,q){
   foot:(a,tr)=>`還是會點進來的人：<b>${a}%</b>　看完標題就懂的人：<b>${clamp(tr,0,100)}%</b>（純屬娛樂）`};
 }
 (window.GAMES=window.GAMES||[]).push(
-{id:"pickle",kind:"write",icon:"🧯",name:"幫標題降火",tag:"把火滅掉，還要有人想看",
+{id:"pickle",kind:"write",claim:{"講出主角":["主角還藏著"],"講出結果":["結果沒講"],"講出條件":[]},icon:"🧯",name:"幫標題降火",tag:"把火滅掉，還要有人想看",
  pack:"tw-calm",truthDir:"p-high",truthLabel:"降 火 度",parLabel:"降 火 成 功 的 版 本",altLabel:"換 了 字 但 火 還 在",
  goal:"目標：這是一則燒過頭的標題，和它背後的實際情況。把它寫回來，而且還是要有人想看。",
  ask:"寫一則降火後的標題…",aura:["rgba(34,224,214,.18)","rgba(255,122,61,.14)"],score:score17,

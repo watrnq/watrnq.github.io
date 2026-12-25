@@ -16,12 +16,16 @@ const PK=window.PACKS["tw-blame"], LB=PK.lex, SB=PK.say;
 const SELFMOVE=/(系統|服務|網站|資訊|資料|文件|款項|經費|作業|交期|時程|程序面|流程|課務|館藏|地下室|供水|商品|車次|顯示|備份|設定|編排|運用|保存|管理|成色|評論區)[^，。]{0,10}(出現|發生|產生|有所|略有|中斷|異動|進行|而有)/;
 const PASSIVE=/(被|遭到?|受到|獲得?)[^，。]{0,8}/;
 
+/* 有人，後面緊跟著做了什麼。「出現」「發生」不算，那是東西自己動。 */
+const ACT2="(?:[^，。]{0,12}|，他(?:一個人)?[^，。]{0,4})(發給|少排|清掉|作主|下令|縮|印出|當垃圾|說|拿|把|沒|忘|弄|搞|挖|叫|要員工|轉|改|決定|買|漏|丟|貼|賣|刪|取消|花|答應|染|寄|按|上線|睡過頭|知道)";
 const ROLE=["主管","經理","組長","老闆","店長","店員","司機","老師","員工","館員","工程師","設計師","專員","助理","負責人","承辦人","管理員","主委","幹部","業務","會計"];
 
 function score13(raw,q){
  const t=raw.trim(), len=CH(t), I=(q&&q.inc)||{who:[],act:[],hurt:[]};
  /* 題庫列的稱呼之外，也認一般職稱：玩家把「小組長」寫成「人事主管」，人並沒有不見。 */
  const who=[...new Set([...hits(t,I.who),...hits(t,ROLE)])], act=hits(t,I.act), hurt=hits(t,I.hurt);
+ if(who.length&&!act.length)for(const w of who){const m=t.match(new RegExp(w+ACT2));if(m){act.push(m[1]);break}}
+ if(!hurt.length){const m=t.match(RE_PEOPLE);if(m)hurt.push(m[0])}
  const calm=hits(t,LB.calm), off=hits(t,LB.official), soft=hits(t,LB.soft), noun=hits(t,LB.noun), spread=hits(t,LB.spread);
  const at=a=>a.length?Math.min(...a.map(w=>t.indexOf(w))):-1;
  const front=who.length&&act.length&&at(who)<at(act), tn=topical(t,q&&q.b), num=/\d|[兩三四五六七八九十百千萬]+\s*(天|週|小時|分鐘|公分|棟|戶|本|份|人|位)/.test(t);
@@ -42,7 +46,7 @@ function score13(raw,q){
   [["誰做的",who.length?35:0,35],["做了什麼",act.length?25:0,25],["人在動作前面",front?15:0,15],["誰受影響",hurt.length?15:0,15],["說出數字",num?10:0,10]],
   [[jNo,"人不見了",0],[jSelf,"東西自己動",10],[jPas,"被動省略",6],[jNoun,"動作變名詞",6],[jSpread,"責任攤平",8],[jSoft,"縮小範圍",6]],gate,-30);
  const T=trickOf,tricks=[];
- if(jNo)tricks.push(T("人不見了","silent","compress","整段找不到做這件事的人。讀者會以為這是天氣，不是選擇。"));
+ if(jNo)tricks.push(T("人不見了","silent","compress","沒找到做這件事的人。少了人，讀者會以為這是天氣，不是選擇。"));
  if(jSelf)tricks.push(T("東西自己動","false-claim","compress",`「${self}」的主詞是東西。東西不會自己做決定，但這樣寫，就沒有人需要回答為什麼。`));
  if(jPas)tricks.push(T("被動省略","silent","compress",`「${pas}」告訴你誰承受了，沒告訴你誰做的。`));
  if(jNoun)tricks.push(T("動作變名詞","silent","compress",`「${noun[0]}」是名詞。「弄丟了」一定有人弄丟，「${noun[0]}」就不用。`));
@@ -74,7 +78,7 @@ function score13(raw,q){
   foot:(a,tr)=>`看完還會追問「是誰」的人：<b>${clamp(100-a,0,100)}%</b>　真的查得到是誰的機會：<b>${clamp(tr,0,100)}%</b>（純屬娛樂）`};
 }
 (window.GAMES=window.GAMES||[]).push(
-{id:"ferry",kind:"write",icon:"🌫️",name:"沒有人做錯",tag:"事情發生了，只是句子裡沒有人",
+{id:"ferry",kind:"write",claim:{"誰做的":["人不見了","被動省略","東西自己動"],"做了什麼":["動作變名詞"],"人在動作前面":[],"誰受影響":[]},icon:"🌫️",name:"沒有人做錯",tag:"事情發生了，只是句子裡沒有人",
  pack:"tw-blame",truthDir:"p-high",truthLabel:"歸 責 度",parLabel:"找 得 到 人 的 版 本",altLabel:"沒 有 人 做 錯 的 版 本",
  goal:"目標：寫一段說明，讓大家看完覺得沒事。不准說謊。送審後會看：句子裡還找不找得到是誰做的。",
  ask:"寫一段冷靜的說明…",aura:["rgba(139,123,255,.18)","rgba(34,224,214,.12)"],score:score13,
