@@ -10,6 +10,13 @@
   <div class="goal" id="gGoal"></div>
   <div class="lbl">本 回 素 材</div>
   <div class="brief" id="qBrief">載入中…</div>
+  {{/* 261225 r6（g3）：研究的結構化事實。第二軸是逐項比對這些欄位算出來的，
+       所以它們必須擺在玩家眼前 —— 看不到就不是「查核」，是猜謎。
+       沒有 study 欄位的遊戲（g1、g2）這一區整個不顯示。 */}}
+  <div class="study" id="qStudy"></div>
+  {{/* 261225 r6（g4）：素材小工具的容器。遊戲自己畫，app.js 只負責開關。
+       沒有宣告 material 的遊戲這一區不顯示。 */}}
+  <div class="widget" id="qWidget"></div>
   <div class="meta"><span class="tag" id="qCat"></span><span class="tag" id="qFormat"></span><span class="tag g" id="qDiff"></span></div>
   <div class="hint" id="qHint"></div>
 </section>
@@ -50,6 +57,10 @@
     <div class="bars" id="tbars" style="margin-top:14px"></div>
     <div class="tsub" id="tsub">偵 測 到 的 手 法</div>
     <div id="trickList"></div>
+    {{/* 261225 r6（g3）：「真實世界發生過」。刻意放在拆解之後 ——
+         玩家要先自己寫過一遍、看完自己用了哪幾招，才看到它在現實中有多常見。
+         沒有 real 資料的遊戲整區不顯示。 */}}
+    <div class="realbox" id="realBox"></div>
     <div class="xnote" id="xnote"></div>
   </section>
   <section class="card" id="judges"></section>

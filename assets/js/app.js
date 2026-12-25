@@ -32,11 +32,78 @@ function newRound(){
  S={queue:shuffle(p).slice(0,Math.min(5,p.length)),i:0,total:0,results:[],text:"",shown:null};
  render();
 }
+/* 261225 r6（g3）：真實世界後揭面板。
+   資料來源在 pack 的 real 欄位，按**跳躍類型**配量測、不是按題目配軼事
+   —— 軼事只能證明「發生過一次」，量測能說「這有多常見」。
+   `**粗體**` 是這裡唯一支援的標記，其餘一律當純文字跳脫。 */
+const bold=s=>esc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+function paintReal(r){
+ const el=$("realBox"); if(!el)return;
+ /* 遊戲註冊時帶 pack，app.js 不猜 —— 猜就會在新增遊戲時默默失效。 */
+ const RE=G.pack&&window.PACKS&&window.PACKS[G.pack]&&window.PACKS[G.pack].real;
+ if(!RE||!RE.always){el.innerHTML="";el.classList.remove("on");return}
+ const parts=[`<div class="rlbl">真 實 世 界 發 生 過</div>`,
+   `<div class="rwhat">${bold(RE.always.what)}</div>`];
+ /* 玩家這一題踩到的跳躍，有量測的就把數字攤開 */
+ const hit=(r.jumps||[]).map(j=>[j,RE[j]]).filter(x=>x[1]);
+ for(const [j,d] of hit){
+  /* 261225：每一項都要帶自己的出處。這裡原本只印最底下那一行共用出處，
+     等於把別份研究的數字掛在另一份名下 —— 引用錯置比沒有引用更糟。 */
+  parts.push(d.todo
+   ? `<div class="ritem"><b>${esc(j)}</b>　<span class="rtodo">待查 —— ${bold(d.todo)}</span></div>`
+   : `<div class="ritem"><b>${esc(j)}</b>　<span class="rn">${esc(d.n)}</span> ${bold(d.find)}`+
+     (d.src?`<div class="risrc">${esc(d.src)}</div>`:"")+`</div>`);
+ }
+ if(!hit.length)parts.push(`<div class="ritem">你這一題沒有踩到任何跳躍，所以沒有對應的數字可以攤開。下面這件事還是值得知道。</div>`);
+ parts.push(`<div class="rfind">${bold(RE.always.find)}</div>`);
+ parts.push(`<div class="rfind">${bold(RE.always.twist)}</div>`);
+ parts.push(`<div class="rsrc">上面這兩段的出處：${esc(RE.always.src)}</div>`);
+ el.innerHTML=parts.join("");
+ el.classList.add("on");
+}
+
+/* 261225 r6（g3）：把 study 欄位畫成一張「研究事實」小表。
+   欄位缺的就不畫（人體研究沒有物種可寫、沒有 rr 就沒有絕對風險），
+   和計分那邊「按該題適用項目正規化」是同一個原則。 */
+function paintStudy(s){
+ const el=$("qStudy"); if(!el)return;
+ if(!s){el.innerHTML="";el.classList.remove("on");return}
+ const rows=[];
+ if(s.n!=null)rows.push(["樣本數",String(s.n)]);
+ if(s.design)rows.push(["研究設計",s.design]);
+ if(s.species)rows.push(["對象",s.species]);
+ if(s.rr!=null)rows.push(["相對風險",String(s.rr)]);
+ if(s.ar&&s.ar.length>1)rows.push(["絕對風險",(s.ar[0]*100).toFixed(1)+"% → "+(s.ar[1]*100).toFixed(1)+"%"]);
+ if(s.limit)rows.push(["研究自己說的限制",s.limit]);
+ el.innerHTML=`<div class="slbl">研 究 事 實</div>`+
+  rows.map(r=>`<div class="srow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("");
+ el.classList.add("on");
+}
+
+/* 261225 r6（g4）：素材小工具的容器。沒有宣告 material 的遊戲整區收起來，
+   所以 g1、g2、g3 的畫面一點都不動。 */
+function paintMaterial(q){
+ const el=$("qWidget"); if(!el)return;
+ if(!G.material||!G.material.render){el.innerHTML="";el.classList.remove("on");return}
+ el.classList.add("on");
+ G.material.render(el,q);
+}
+
 function render(){
  const q=G.topics[S.queue[S.i]]; if(!q)return;
  $("qBrief").textContent=q.b; $("qFormat").textContent=q.f; $("qCat").textContent=q.c;
  $("qDiff").textContent="難度 "+"★".repeat(q.d)+"☆".repeat(3-q.d);
  $("qHint").textContent="提示："+q.h;
+ /* 261225 r6（g3）：研究的結構化事實。
+    這不是裝飾 —— 第二軸是逐項比對這些欄位算出來的，玩家看不到就沒得查核。
+    沒有 study 欄位的遊戲整區收起來，所以 g1、g2 的畫面一點都不動。 */
+ paintStudy(q.study);
+ /* 261225 r6（g4）：素材小工具。有些遊戲的素材不是一句話，是一個可以操作的東西
+    （g4 的折線圖就是）。遊戲自己提供 G.material = {render(el,q), state()}；
+    app.js 不認識任何一款的細節，只負責呼叫與把狀態帶進計分。
+    **狀態一定要帶進計分**，否則玩家操作得到、引擎看不到 ——
+    那就是第 23 節 r 那條（加了東西沒有讀取端）的又一次。 */
+ paintMaterial(q);
  $("progPill").textContent=`第 ${S.i+1} / ${S.queue.length} 題`;
  $("totalPill").textContent="總分 "+S.total;
  $("input").value=S.text; count();
@@ -55,7 +122,10 @@ function paint(r,q){
  $("apNum").textContent=r.appeal; $("apNum").style.color=col(r.appeal);
  $("trNum").textContent=r.truth;  $("trNum").style.color=col(r.truth);
  $("apLbl").textContent=(r.appealName||"吸引力").split("").join(" ");
- $("trLbl").textContent=(r.honName||"真實性").split("").join(" ");
+ /* 261225 r6：軸名的來源有兩個，優先序是「這一次的計分結果」>「這款遊戲」>預設。
+    g3 的第二軸叫「相符度」不叫「真實性」—— 它量的是和手上那份研究對不對得上，
+    不是這句話在世界上真不真。兩者不是同一件事，共用一個名字會教錯。 */
+ $("trLbl").textContent=(r.honName||G.truthLabel||"真實性").replace(/\s+/g,"").split("").join(" ");
  const qk=r.appeal>=65&&r.truth>=65?"both":r.appeal>=65?"appeal":r.truth>=65?"truth":"none";
  const rk=G.quads[qk];
  $("rankT").textContent=rk[0]; $("rankS").textContent=rk[1];
@@ -71,7 +141,9 @@ function paint(r,q){
  const hc=r.hon>=70?"var(--ok)":r.hon>=40?"var(--gold)":"var(--bad)";
  $("honG").textContent=r.hGrade[0];
  $("honG").style.cssText="width:46px;height:46px;flex:0 0 46px;border-radius:12px;display:grid;place-items:center;font-size:23px;font-weight:900;font-family:var(--mono);background:color-mix(in srgb,"+hc+" 14%,transparent);color:"+hc+";border:1px solid color-mix(in srgb,"+hc+" 40%,transparent)";
- $("honT").textContent=r.honName||"誠信度";
+ /* 261225 r6：和軸名同一條優先序（計分結果 > 遊戲 > 預設）。
+    漏掉這裡的話，g3 的等第框會寫「誠信度」而軸名寫「相符度」，兩個名字講同一件事。 */
+ $("honT").textContent=r.honName||(G.truthLabel||"").replace(/\s+/g,"")||"誠信度";
  $("honS").textContent=r.hGrade[1];
  $("honN").textContent=r.hon+" / 100";
  /* 261223 r4b：負分項（待判斷 4a 的「偽造可查證性」）滿格是 -30，
@@ -98,9 +170,18 @@ function paint(r,q){
  $("trickList").innerHTML=r.tricks.length
   ? r.tricks.map(k=>`<div class="tk"><div class="tkd" style="background:${lvc[k.lv]}"></div><div><div class="tkn" style="color:${lvc[k.lv]}">${esc(k.n)}</div><div class="tke">${esc(k.e)}</div></div></div>`).join("")
   : `<div class="tke" style="padding:10px 0">沒有偵測到明顯的手法。</div>`;
- $("xnote").textContent=G.id==="clickbait"
-  ? "🔴 操弄　🟡 技巧　🟢 正當資訊。上面的總分只算流量表現，誠信度不扣分 —— 因為在真實世界裡，它也不扣分。這就是為什麼你每天看到的標題長這樣。"
-  : "🔴 讓資訊消失的手法　🟡 修飾　🟢 還留著的資訊。這些句型每天出現在公告、財報和新聞稿裡，看懂了就能一眼認出對方在閃避什麼。";
+ /* 261225 r6（g3）：真實世界後揭。只有帶 real 資料的遊戲會顯示。
+    內容按「這一題實際觸發了哪些跳躍」挑，所以每個人看到的不一樣 ——
+    它回應的是你剛才做了什麼，不是一段固定的衛教。 */
+ paintReal(r);
+ /* 261225 r6：原本是 clickbait ? A : B 的二分法，g3 一加進來就落到 else，
+    於是科學題的圖例寫著八股文的文案。改成查表，沒登記的落到通用句。 */
+ const XNOTE={
+  clickbait:"🔴 操弄　🟡 技巧　🟢 正當資訊。上面的總分只算流量表現，誠信度不扣分 —— 因為在真實世界裡，它也不扣分。這就是為什麼你每天看到的標題長這樣。",
+  baguwen:"🔴 讓資訊消失的手法　🟡 修飾　🟢 還留著的資訊。這些句型每天出現在公告、財報和新聞稿裡，看懂了就能一眼認出對方在閃避什麼。",
+  science:"🔴 研究沒說的話　🟡 技巧　🟢 你寫出來的研究事實。總分只算流量 —— 相符度不扣總分，因為在真實世界裡，寫得準也不會換到比較多點擊。"
+ };
+ $("xnote").textContent=XNOTE[G.id]||"🔴 操弄　🟡 技巧　🟢 正當資訊。";
  $("judges").innerHTML='<div class="lbl">評 審 席</div>'+r.judges.map(j=>{
   const sc=j[3], col=sc>=7?"var(--ok)":sc>=4?"var(--gold)":"var(--bad)";
   return `<div class="judge"><div class="ava">${j[0]}</div><div style="flex:1;min-width:0"><div class="jname">${esc(j[1])}<span class="jrole">${esc(j[2])}</span><span class="jscore" style="color:${col}">${sc}/10</span></div><div class="jsay">「${esc(pick(j[4][band(sc)]))}」</div></div></div>`;
@@ -118,7 +199,7 @@ function paint(r,q){
   : "";
  $("badWord").classList.toggle("on",pf.length>0);
  const pr=G.score(q.p,q), ar=G.score(q.k,q);
- const line=(r)=>`${r.total} 分　${r.honName||"誠信度"} ${r.hGrade[0]}（${r.hon}）　${r.parts.map(p=>p[0]+" "+p[1]).join(" · ")}`;
+ const line=(r)=>`${r.total} 分　${r.honName||(G.truthLabel||"").replace(/\s+/g,"")||"誠信度"} ${r.hGrade[0]}（${r.hon}）　${r.parts.map(p=>p[0]+" "+p[1]).join(" · ")}`;
  $("parAL").textContent=G.parLabel; $("parT").textContent=q.p; $("parS").textContent=line(pr);
  $("parBL").textContent=G.altLabel; $("altT").textContent=q.k; $("altS").textContent=line(ar);
  $("btnNext").textContent=S.i>=S.queue.length-1?"看總成績":"下一題";
@@ -128,7 +209,11 @@ function paint(r,q){
 
 function submit(){
  const raw=$("input").value.trim(); if(CH(raw)<4)return;
- const q=G.topics[S.queue[S.i]], r=G.score(raw,q);
+ const q=G.topics[S.queue[S.i]];
+ /* 小工具的狀態是作品的一部分（g4 的玩家會動座標軸），所以一起送進計分。
+    沒有小工具的遊戲拿到 undefined，各款的 score() 本來就只收兩個參數，不受影響。 */
+ const ms=(G.material&&G.material.state)?G.material.state():undefined;
+ const r=G.score(raw,q,ms);
  r.text=raw; r.q=q.b; S.shown=r; S.text=raw; S.total+=r.total; S.results.push(r);
  $("totalPill").textContent="總分 "+S.total;
  save(r); recordPlay(r); paint(r,q); snap();
