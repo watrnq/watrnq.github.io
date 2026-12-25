@@ -345,7 +345,7 @@ const blank=()=>({plays:0,sum:0,best:0,hist:Array(10).fill(0),bestText:"",bestQ:
 const setConn=(live,t)=>{$("dot").className="dot"+(live?" live":"");$("connTxt").textContent=t};
 const note=t=>{$("statsNote").textContent=t};
 function gstat(doc,gid){const g=doc&&doc.g&&doc.g[gid];if(!g)return blank();
- return {plays:+g.plays||0,sum:+g.sum||0,best:+g.best||0,
+ return {plays:+g.plays||0,sum:+g.sum||0,best:Math.min(100,+g.best||0),
   hist:Array.isArray(g.hist)&&g.hist.length===10?g.hist.map(n=>+n||0):Array(10).fill(0),
   bestText:typeof g.bestText==="string"?g.bestText:"",bestQ:typeof g.bestQ==="string"?g.bestQ:""}}
 const mydoc=()=>ALL.find(x=>x.id===ME)||null;
@@ -443,6 +443,10 @@ function applyItem(g,x){
  out[QUE_KEY]=done.concat(x.i).slice(-40);
  return out;
 }
+/* 261225 r8：管道只在「資料庫裡還沒有任何一款成績」的時候寫。
+   舊玩家點了帶 from 的連結，不可以變成是那個管道帶來的。__src 和 __q、__profile 一樣是保留鍵，不是遊戲。 */
+const SRC_KEY="__src";
+const withSource=(g,src)=>src&&!g[SRC_KEY]&&!Object.keys(g).some(k=>!k.startsWith("__"))?Object.assign({},g,{[SRC_KEY]:src}):g;
 /* 所有寫入都排隊，一次一筆。同時送兩筆的話，後到的舊資料會蓋掉先到的新資料。 */
 /* 讀到過自己的資料才准寫。upsert 是整筆覆蓋，沒讀到就寫等於用空資料蓋掉玩家的歷史紀錄
    （原本的寫法就有這個洞：連上了但第一次 pull 失敗，下一次送出就會清空）。 */
@@ -465,28 +469,52 @@ function flush(){return serial(async()=>{
  if(!DB||!ME||!loaded)return;
  const todo=loadPend(); if(!todo.length)return;
  const doc=mydoc(); let g=doc&&doc.g?doc.g:{};
+ g=withSource(g,!CLASS&&window.SRC?window.SRC.get():"");
  for(const x of todo)g=applyItem(g,x);
  g=withProfile(g); setMine(g); renderStats();
  try{
-  await upsertG(g);
+  await upsertG(g); lastSent=Date.now()+skew;
   const sent=new Set(todo.map(x=>x.i)); savePend(loadPend().filter(x=>!sent.has(x.i))); note("");
  }catch(e){note(`有 ${todo.length} 筆還沒傳上去，恢復連線後會自動補傳。`)}
 })}
 
 
+/* ===================== 全站統計由資料庫算 =====================
+   261225 r8。原本每次開頁都抓 1000 列、連作品一起抓，在瀏覽器裡加總：
+   超過 1000 人之後數字就停住不動，流量也大（量測見紀錄 repo 的 261225_r8_scale.md）。
+   主持人在 Supabase 跑過 261225_r8_stats.sql 之後，改叫 arena_stats(遊戲 id)，只拿加總結果。
+   還沒跑之前函式不存在，自動走原本的路，畫面完全一樣。
+   SRV.d 是加總，SRV.base 是拿到加總那一刻自己的資料：畫面上的數字＝加總＋自己後來新增的部分。
+   資料庫的加總會快取一分鐘，所以比我最後一次上傳還舊的加總不採用，不然剛玩的會消失一下。 */
+let SRV=null,srvOff=false,skew=0,lastSent=0;
+async function pullStats(){
+ if(srvOff||!SB.rpc)return null;
+ const {data,error}=await SB.rpc("arena_stats",{gid:G.id});
+ /* PGRST202 ＝ 沒有這個函式，這一頁之後不再試。其他錯誤可能是暫時的，這一次先走舊路 */
+ if(error){if(error.code==="PGRST202")srvOff=true;return null}
+ if(!data||typeof data!=="object"||data.v!==1){srvOff=true;return null}
+ skew=(+data.now||Date.now())-Date.now();
+ return SRV&&(+data.at<=lastSent||data.at===SRV.d.at)?SRV:{d:data,base:null};
+}
 async function pull(){
  if(!SB)return;
  try{
-   const {data,error}=await SB.from("players").select("uid,g").limit(1000);
-   if(error)throw error;
-   ALL=(data||[]).map(r=>({id:r.uid,g:r.g||{}}));
-   /* 一次只拉 1000 筆，自己可能不在裡面，那就單獨拉。拉不到要丟錯，不可以當成「沒有資料」。 */
-   if(ME&&!mydoc()){
+   const s=await pullStats(); let all=[];
+   if(!s){
+    const {data,error}=await SB.from("players").select("uid,g").limit(1000);
+    if(error)throw error;
+    all=(data||[]).map(r=>({id:r.uid,g:r.g||{}}));
+   }
+   /* 自己不在裡面就單獨拉。拉不到要丟錯，不可以當成「沒有資料」。
+      261225 r8：全部拿到才一起換掉 ALL。原本先換再拉自己，拉失敗時 ALL 裡沒有自己，
+      下一次送出就會用空資料蓋掉玩家的紀錄（超過 1000 人才會遇到）。 */
+   if(ME&&!all.some(x=>x.id===ME)){
     const own=await SB.from("players").select("uid,g").eq("uid",ME).limit(1);
     if(own.error)throw own.error;
-    if(own.data&&own.data[0])ALL.push({id:ME,g:own.data[0].g||{}});
+    const r=(own.data||[]).find(x=>x.uid===ME); if(r)all.push({id:ME,g:r.g||{}});
    }
-   loaded=true;
+   ALL=all; SRV=s; loaded=true;
+   if(SRV&&!SRV.base)SRV.base=mydoc()?mydoc().g:{};
    /* 還沒傳上去的先疊回自己那一筆，否則畫面上剛玩的分數會閃一下又消失 */
    const pend=ME?loadPend():[];
    if(pend.length){const d=mydoc(); setMine(pend.reduce(applyItem,d?d.g:{}))}
@@ -497,7 +525,10 @@ async function pull(){
 function renderStats(){
  if(KX())return KX().stats();
  const hist=Array(10).fill(0); let plays=0,sum=0,best=0,users=0;
- if(DB){for(const d of ALL){const g=gstat(d,G.id); if(!g.plays)continue;
+ if(DB&&SRV){const d=SRV.d,a=gstat(mydoc(),G.id),b=gstat({g:SRV.base||{}},G.id);
+   users=(+d.users||0)+(a.plays&&!b.plays?1:0);plays=(+d.plays||0)+a.plays-b.plays;sum=(+d.sum||0)+a.sum-b.sum;best=Math.max(+d.best||0,a.best);
+   for(let i=0;i<10;i++)hist[i]=(+(d.hist||[])[i]||0)+a.hist[i]-b.hist[i]}
+ else if(DB){for(const d of ALL){const g=gstat(d,G.id); if(!g.plays)continue;
    users++;plays+=g.plays;sum+=g.sum;best=Math.max(best,g.best);for(let i=0;i<10;i++)hist[i]+=g.hist[i]}}
  else{const b=load();users=b.length?1:0;plays=b.length;sum=b.reduce((a,x)=>a+x.s,0);
    best=b.reduce((a,x)=>Math.max(a,x.s),0);b.forEach(x=>hist[BK(x.s)]++)}
@@ -531,17 +562,20 @@ const BOARD_N=20;
 /* 檢舉功能 261224 r6 暫緩（使用者決定往後推，連同「檢舉之後怎麼處置」一起再想）。
    刻意不留半套：一顆接不到地方去的按鈕比沒有按鈕更糟。 */
 
+/* 資料庫給的前 20 名，換上自己最新的那一筆 */
+const mergeTop=a=>{const me=mydoc();return me?a.filter(x=>x.id!==ME).concat(me):a};
 async function board(){
  $("mBoard").classList.add("on");
  $("boardT").textContent=G.name+" 名人堂";
  if(KX()){$("boardS").textContent=DB?KX().boardSub:"只存在這台裝置的瀏覽器裡";
-  $("boardList").innerHTML=KX().board(!!DB);return}
+  $("boardList").innerHTML='<div class="empty">載入中…</div>'; $("boardList").innerHTML=await KX().board(!!DB);return}
  $("boardS").textContent=DB?`全站排行前 ${BOARD_N} 名，最高分作品會公開顯示`:"只存在這台裝置的瀏覽器裡";
  if(DB){
   /* 兩道過濾都要：
      1. 有髒話的作品文字不顯示（舊客戶端或舊資料可能已經寫進去了）
      2. 署名走 whoOf()，它也會過濾暱稱 */
-  const rows=ALL.map(d=>({id:d.id,who:whoOf(d),...gstat(d,G.id)}))
+  const src=SRV?mergeTop((SRV.d.top||[]).map(x=>({id:x.id,g:{[PROF_KEY]:{nick:x.nick,anon:x.anon},[G.id]:{plays:1,best:x.best,bestText:x.t,bestQ:x.q}}}))):ALL;
+  const rows=src.map(d=>({id:d.id,who:whoOf(d),...gstat(d,G.id)}))
    .filter(p=>p.best>0).sort((a,c)=>c.best-a.best).slice(0,BOARD_N);
   $("boardList").innerHTML=rows.length?rows.map((x,i)=>{
    const dirty=x.bestText&&profane(x.bestText).length>0;

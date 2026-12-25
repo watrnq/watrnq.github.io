@@ -22,7 +22,7 @@ function why(t){
  if(profane(t).length)return "裡面有不雅字詞";
  return "";
 }
-const link=(i,t)=>location.origin+location.pathname+(CLASS?"?class=1":"")+"#d="+enc([1,i,t]);
+const link=(i,t)=>location.origin+location.pathname+(CLASS?"?class=1":"?from=friend")+"#d="+enc([1,i,t]);
 /* 這款遊戲會出現的招：拿整個題庫的兩種範例算一遍，不用另外維護清單 */
 let POOL=null;
 function pool(){

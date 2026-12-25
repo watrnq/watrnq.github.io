@@ -14,7 +14,7 @@ function paint(){
  el.innerHTML=`<b>今日一題　${date()}</b>　今天大家都是這一題。${live&&x.n>1?`你已經連續玩了 ${x.n} 天。`:""}`;
 }
 function text(r,n){
- const head=`寫作擂台・今日一題 ${date()}\n${G.icon} ${G.name}`, tail=(n>1?`\n連續 ${n} 天`:"")+"\n"+location.origin+"/writing-arena/today/";
+ const head=`寫作擂台・今日一題 ${date()}\n${G.icon} ${G.name}`, tail=(n>1?`\n連續 ${n} 天`:"")+"\n"+location.origin+"/writing-arena/today/?from=daily";
  if(G.kind==="choice")return head+"\n"+(r.right?"✅ 答對":"❌ 答錯")+(r.sure?"，而且我很確定":"，我不太確定")+tail;
  return `${head}\n${bar(r.appeal)} ${nm(r.appealName)||"吸引力"} ${r.appeal}\n${bar(r.truth)} ${nm(r.honName||G.truthLabel)||"真實性"} ${r.truth}${tail}`;
 }

@@ -47,6 +47,10 @@ function tally(a){
 /* 單題首答分布，給解答畫面用，也是「難度」與「誘答項」兩個測項的來源 */
 function itemStat(q){
  const c=q.opts.map(()=>0); let n=0;
+ if(DB&&SRV){ /* 資料庫加總的格式：q[題目 id]["選項:確定"]＝人數。自己這題還沒答，不必扣 */
+  for(const [k,v] of Object.entries((SRV.d.q||{})[q.id]||{})){const i=+k.split(":")[0]; if(c[i]!=null&&Number.isInteger(i)){c[i]+=+v||0;n+=+v||0}}
+  return {n,c};
+ }
  if(DB)for(const d of ALL){const v=docA(d)[q.id]; if(v){c[v[0]]++;n++}}
  return {n,c};
 }
@@ -114,7 +118,7 @@ function paintShare(r){
  b.textContent=day?"分享成績":"考考朋友";
  b.onclick=async()=>{
   if(day){$("shareMsg").textContent=await window.DAILY.share(r);return}
-  const q=G.topics[S.queue[S.i]], url=location.origin+location.pathname+"?q="+q.id;
+  const q=G.topics[S.queue[S.i]], url=location.origin+location.pathname+"?q="+q.id+"&from=friend";
   if(navigator.share){try{await navigator.share({title:"寫作擂台："+G.name,text:q.q,url});return}catch(e){if(e&&e.name==="AbortError")return}}
   try{await navigator.clipboard.writeText(url);$("shareMsg").textContent="這一題的連結已複製，裡面沒有答案。"}
   catch(e){$("shareMsg").innerHTML=`請長按複製這個連結：<textarea readonly>${esc(url)}</textarea>`}
@@ -158,19 +162,33 @@ function end(){
 }
 
 function stats(){
- const rows=DB?ALL.map(d=>tally(docA(d))).filter(t=>t.n):[tally(myA())].filter(t=>t.n);
+ let rows=DB?ALL.map(d=>tally(docA(d))).filter(t=>t.n):[tally(myA())].filter(t=>t.n), users=rows.length;
+ if(DB&&SRV){
+  const mine=myA(), base=answers(SRV.base&&SRV.base[G.id]&&SRV.base[G.id].a), t={n:0,right:0,fooled:0};
+  for(const q of G.topics){for(const [k,v] of Object.entries((SRV.d.q||{})[q.id]||{})){const [i,s]=k.split(":"), m=+v||0; if(!(+i<q.opts.length))continue;
+    t.n+=m; if(+i===q.ans)t.right+=m; else if(s==="1")t.fooled+=m}
+   if(mine[q.id]&&!base[q.id]){const r=G.score(q,mine[q.id][0],!!mine[q.id][1]);t.n++;t.right+=r.right?1:0;t.fooled+=r.quad==="fooled"?1:0}}
+  rows=[t]; users=(+SRV.d.users||0)+(Object.keys(mine).length&&!Object.keys(base).length?1:0);
+ }
  const sum=k=>rows.reduce((a,t)=>a+t[k],0), n=sum("n");
- $("sUsers").textContent=rows.length||"—"; $("sPlays").textContent=n||"—";
+ $("sUsers").textContent=users||"—"; $("sPlays").textContent=n||"—";
  $("sAvg").textContent=n?Math.round(sum("right")/n*100)+"%":"—";
  $("sBest").textContent=n?Math.round(sum("fooled")/n*100)+"%":"—";
  const me=tally(myA());
  $("pc").innerHTML=me.n?`你第一次作答的 <b>${me.n}</b> 題裡答對 <b>${me.right}</b> 題，把握度 <b>${me.cal}</b>。`+
   (me.fooled?`其中 <b>${me.fooled}</b> 題是很確定卻選錯。`:""):"答完第一題，這裡就會出現你的紀錄。";
 }
-function board(live){
+async function board(live){
  const row=(i,who,t)=>`<div class="lrow"><span class="pos">${i+1}</span><span class="txt">${esc(who)}<small>作答 ${t.n} 題 · 把握度 ${t.cal}</small></span><span class="sc" style="color:var(--ok)">${t.right}</span></div>`;
  if(!live){const t=tally(myA());return t.n?row(0,"你",t):`<div class="empty">還沒有紀錄，先答一題吧。</div>`}
- const rows=ALL.map(d=>({who:whoOf(d),t:tally(docA(d))})).filter(x=>x.t.n)
+ let src=ALL;
+ if(SRV){ /* 排名要知道正解，所以把答案表一起送過去算。只有打開名人堂時才叫 */
+  const key={}; G.topics.forEach(q=>key[q.id]=q.ans);
+  const {data,error}=await SB.rpc("arena_board_choice",{gid:G.id,answers:key});
+  if(error||!Array.isArray(data))return `<div class="empty">名人堂暫時讀不到，等一下再試。</div>`;
+  src=mergeTop(data.map(x=>({id:x.id,g:{[PROF_KEY]:{nick:x.nick,anon:x.anon},[G.id]:{a:x.a}}})));
+ }
+ const rows=src.map(d=>({who:whoOf(d),t:tally(docA(d))})).filter(x=>x.t.n)
   .sort((x,y)=>y.t.right-x.t.right||y.t.acc-x.t.acc||y.t.cal-x.t.cal).slice(0,BOARD_N);
  return rows.length?rows.map((x,i)=>row(i,x.who,x.t)).join(""):`<div class="empty">還沒有人留下紀錄。</div>`;
 }
