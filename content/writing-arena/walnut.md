@@ -2,7 +2,8 @@
 title: 我們非常重視
 description: 客人來抱怨，你要回他一封信。寫完看看，客人知不知道接下來會怎樣。
 layout: game
-weight: 2
+weight: 3
+read: trick-sorry
 # id 刻意和顯示名無關（編號 9 定案），取了就不要改。
 game_id: walnut
 game_kind: write

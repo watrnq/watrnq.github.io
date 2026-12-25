@@ -97,6 +97,11 @@
     <summary><b>評審怎麼說</b><span id="judgeSum"></span></summary>
     <div id="judges"></div>
   </details>
+
+  {{- /* 261225 r8：這款遊戲對應的說明文。front matter 的 read 寫檔名，找不到就不出現 */}}
+  {{- with .Params.read }}{{ with $.Site.GetPage (printf "/writing-arena/%s" .) }}
+  <a class="tcard readmore" href="{{ .RelPermalink }}"><b>{{ .Title }}</b><span>{{ .Description }}</span></a>
+  {{- end }}{{ end }}
   <section class="card duelbox" id="duelBox" hidden></section>
 </div>
 

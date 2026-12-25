@@ -194,6 +194,9 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .prose{font-size:15px;color:#d9cdeb;line-height:1.85}
 .prose h2{font-size:17px;margin:26px 0 8px;color:var(--ink)}
 .prose a{color:#8b7bff}
+.prose table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.55;margin:14px 0}
+.prose th,.prose td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid #ffffff1c}
+.prose th{color:var(--ink);font-weight:700}
 .prose code{font-family:var(--mono);font-size:13px;background:#ffffff0d;border-radius:4px;padding:1px 5px}
 .foot{color:#5c4c73;font-size:12px;text-align:center;margin:28px 0 12px}
 .foot a{color:#8b7bff}
@@ -368,3 +371,4 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .poem .pp{margin-top:16px;font-size:15px;line-height:1.85;color:#d9cdeb}
 .poem .pp b{display:block;font-size:13px;color:var(--cy)}
 @media (max-width:420px){.card{padding:20px 18px}.fold{padding:0}.dn b{font-size:46px}.first{padding:16px 18px 18px}}
+.readmore{display:block;margin-top:14px}

@@ -68,7 +68,11 @@ function newRound(){
  if(ask.length){oneUsed=true;S={queue:ask,i:0,total:0,results:[],text:"",shown:null};return render()}
  if(DAY&&!dayUsed){dayUsed=true;S={queue:[dayIdx()],i:0,total:0,results:[],text:"",shown:null};return render()}
  let p=poolIdx(); if(!p.length){CAT="全部";p=poolIdx();drawCats()}
- S={queue:shuffle(p).slice(0,Math.min(5,p.length)),i:0,total:0,results:[],text:"",shown:null};
+ let q=shuffle(p);
+ /* 261225 r8：第一次玩的人，第一題從遊戲挑好的 first 裡抽。看三步說明還在不在，不另外記 */
+ const fi=$("intro")&&!$("intro").hidden&&G.first?shuffle(G.first.filter(i=>p.includes(i)))[0]:undefined;
+ if(fi!==undefined)q=[fi,...q.filter(i=>i!==fi)];
+ S={queue:q.slice(0,Math.min(5,q.length)),i:0,total:0,results:[],text:"",shown:null};
  render();
 }
 /* 261225 r8：第一次玩的三步說明。只問「有沒有按過知道了」，每種題型各記一次，不上傳。

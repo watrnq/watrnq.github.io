@@ -3,6 +3,7 @@ title: 幫標題降火
 description: 一則燒過頭的標題，和它背後的實際情況。把它寫回來，而且還要有人想看。
 layout: game
 weight: 10
+read: trick-finish
 # id 刻意和顯示名無關（編號 9 定案），取了就不要改。
 game_id: pickle
 game_kind: write

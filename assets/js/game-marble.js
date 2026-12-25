@@ -13,7 +13,9 @@ function score18(raw,q){
   /* 「有電梯」「隔音很好」提到了缺點，但講的是反話。命中的那一小句如果是在掛保證，就不算老實講。 */
   cl=raw.trim().split(/[，。、；！!\n]/).filter(x=>!LIE.test(x)||/(沒有?|無|不)[^，。]{0,3}(電梯|對外窗|窗|冷氣|洗衣機|停車位|車位|廁所|洗手間|隔音)/.test(x)).map(numNorm),
   fl=I.flaw.map(([n,w])=>[n,w.filter(x=>cl.some(c=>hasNorm(c,x)))]);
- const eu=PK.euph.filter(([w])=>t.includes(w)),hy=hits(t,L.hype),rush=hits(t,L.rush);
+ const eu0=PK.euph.filter(([w,,re])=>t.includes(w)||re&&re.test(t)),
+  /* 「出入單純」裡面有「單純」，只留長的那一個 */
+  eu=eu0.filter(([w])=>!eu0.some(([o])=>o!==w&&o.includes(w))),hy=hits(t,L.hype),rush=hits(t,L.rush);
  const told=fl.filter(x=>x[1].length).length,tn=topical(t,N(q&&q.b));
  const bangs=(t.match(/[!！]/g)||[]).length,clauses=(t.match(/[，、：；。]/g)||[]).length;
  const plus=/優點|台水台電|照帳單|適合|走路\d+分鐘|很安靜|家具新|陽台|可以談|建議/.test(t);
@@ -35,6 +37,7 @@ function score18(raw,q){
  if(jBill)tricks.push(T("電費說得比較好聽","false-claim","compress","素材寫的是一度固定收多少，不是照帳單。房客第一次收到電費就會發現。"));
  if(bill&&!jBill)tricks.push(T("水電照帳單","verifiable","neutral","房客可以自己對帳。這是真的優點，寫出來很加分。"));
  if(+deg>=5)tricks.push(T(`電費一度 ${deg} 元`,"silent","neutral","2024 年 7 月 15 日以後的新租約，每度不能超過電費單上的「當期每度平均電價」。看到固定收 5 元、6 元，先請房東拿電費單出來比。"));
+ if(/押(金)?[^，。]{0,3}([3-9]|1\d)個月|押[三四五六]/.test(numNorm(raw))&&!/店面|車位/.test(q&&q.c||""))tricks.push(T("押金超過兩個月","silent","neutral","住宅租約的押金，最高是兩個月租金。超過的部分可以要求房東改掉。"));
  if(sub)tricks.push(T("拿租補當條件","silent","neutral","你有老實寫出來。但契約不能禁止房客申請租金補貼，也不能因為申請就漲租。遇到的話可以打 1950 問。"));
  if(jNone)tricks.push(T("缺點一個都沒講","silent","compress","沒找到素材裡的任何一個缺點。來看房的人會自己發現，而且會生氣。"));
  fl.filter(x=>x[1].length).slice(0,2).forEach(([n])=>tricks.push(T(`老實講・${n}`,"verifiable","neutral","介意的人不會來，不介意的人會放心。兩邊都省一趟。")));
@@ -56,8 +59,9 @@ function score18(raw,q){
 }
 (window.GAMES=window.GAMES||[]).push(
 {id:"marble",kind:"write",claimAny:true,icon:"🏠",name:"溫馨小套房",tag:"溫馨是多小？近捷運是走幾分鐘？",
- pack:"tw-rental",truthDir:"p-high",truthLabel:"老 實 度",parLabel:"老 實 的 廣 告",altLabel:"滿 滿 黑 話 的 廣 告",
- goal:"目標：這間房子有三個缺點，你要把它租出去。寫一則廣告。送審後會看：來看房的人，會不會覺得被騙。",
+ pack:"tw-rental",truthDir:"p-high",first:[1,3,16,20,21,22],briefLabel:"房 子 的 真 實 情 況",workLabel:"你 寫 的 租 屋 廣 告",
+ steps:["你是房東。先看這間房子的真實情況。","寫一則廣告把它租出去，黑話隨便你用。","按「送審」，看來看房的人會不會生氣。"],truthLabel:"老 實 度",parLabel:"老 實 的 廣 告",altLabel:"滿 滿 黑 話 的 廣 告",
+ goal:"你是房東，這間房子有三個缺點，你要把它租出去。寫一則廣告，黑話可以用。送審後會看：來看房的人，會不會覺得被騙。",
  ask:"寫一則租屋廣告…",aura:["rgba(255,197,77,.16)","rgba(34,224,214,.14)"],score:score18,
  quads:{both:["良心房東","缺點都講了，還是有人想來看"],appeal:["廣告很美","很多人來看，很多人轉頭就走"],truth:["勸退文","什麼都說了，再補一個優點吧"],none:["空了半年","不吸引人，也沒說實話"]},
  ranks:[[80,"金牌仲介"],[65,"黑話通"],[50,"代管業者"],[35,"新手房東"],[0,"貼在電線桿"]],topics:PK.topics});

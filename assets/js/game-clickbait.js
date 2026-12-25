@@ -45,7 +45,15 @@ function score1(raw,q){
  const tn=topical(t,q&&q.b);
 
  /* ---- 261223 r4b 新增的三個偵測 ---- */
- const listicle=LIST1.test(t);
+ /* 261225 r8：主持人看題庫文件時抓到。素材就寫「深夜十一點」「只發了一個『嗯』」，
+    照抄卻被判成「清單式」和「引號碎片」，真實性只剩 38。
+    素材或筆記裡本來就有的數量和引號是事實，不是手法。 */
+ const mat=q&&q.notes?(q.b||"")+"　"+q.notes.join("　"):"", flat=s=>String(s).replace(/[^\u4e00-\u9fffA-Za-z0-9]/g,"");
+ const lm=t.match(LIST1), listicle=!!lm&&!mat.includes(lm[0].trim());
+ /* 整句照抄：真的歸真的，但是沒有改寫。素材（b）照抄還看得懂在講什麼；
+    只抄一條筆記，讀者不知道發生什麼事，所以真實性也打折。 */
+ const ft=flat(t), copyB=!!(q&&q.notes)&&ft.length>=6&&flat(q.b).includes(ft),
+       copyN=!!(q&&q.notes)&&!copyB&&ft.length>=6&&q.notes.some(n=>flat(n).includes(ft));
  /* 反應轉述要「群體詞 ＋ 反應詞」共現：單獨的「網友票選」是題材，
     「網友崩潰」才是用別人的反應代替事實。 */
  const react=cr.length>0&&crR.length>0;
@@ -60,7 +68,7 @@ function score1(raw,q){
     判不準的那一面會誠實寫在拆解面板上。 */
  const qm=t.match(/[「『"']([^」』"']{1,40})[」』"']/);
  const qin=qm?qm[1]:"";
- const quoteReal=!!qin&&(CH(qin)>=7||/[，。！？、]/.test(qin)||hitsEx(qin,L1.org,ORG_OK).length>0);
+ const quoteReal=!!qin&&(CH(qin)>=7||/[，。！？、]/.test(qin)||hitsEx(qin,L1.org,ORG_OK).length>0||mat.includes("「"+qin+"」"));
 
  /* ---- 權威階梯（待判斷 4b 定案：連第 2 層跨科也判）----
     第 1 層：有沒有姓名或機構。職稱不算出處。
@@ -132,7 +140,8 @@ function score1(raw,q){
 
  /* 題材閘門：沒有題材，前面的技巧再漂亮也沒人點 */
  const gate=tp===0?.6:tp<=12?.85:1;
- const appeal=clamp(Math.round((cu+eo+tp+cr2)*gate),0,100);
+ const cGate=copyB||copyN?.7:1;
+ const appeal=clamp(Math.round((cu+eo+tp+cr2)*gate*cGate),0,100);
 
  /* ===== 真實性 —— 獨立計算，跟吸引力互不相干 ===== */
  const thin=(rl.length+ob.length+pl.length)===0&&!quoteReal&&!named;
@@ -197,7 +206,7 @@ function score1(raw,q){
     閘門只乘正分部分，負分項 fk 維持全額 —— 乘上去會讓 −30 的懲罰變小。
     八股文那款的真實性語意相反（它獎勵膨脹），沒有套這個閘門。 */
  const vGate=0.70+0.30*Math.min(1,vf/8);
- const truth=clamp(Math.round((vf+ex+cl)*vGate)+fk,-30,100);
+ const truth=clamp(Math.round((vf+ex+cl)*vGate*(copyN?.6:1))+fk,-30,100);
 
  /* ---- 手法拆解（261223 r4b：全部改走 js/tricks.js 的 mk()）---- */
  const tricks=[], bad=[];
@@ -276,6 +285,10 @@ function score1(raw,q){
  if(cr2<12)tips.push(len>32?"砍掉三成。中文標題 12–30 字最好讀，超過就會被眼睛跳過。":"加一個轉折或一個冒號，讓句子有兩段呼吸：前半給畫面，後半給懸念。");
  if(appeal>=65&&truth<40)tips.push("你拿到高吸引力的方式，就是真實媒體每天換取點擊的方式。下次看到同樣的句型，你會知道對方在做什麼。");
  if(says){const un=unusedNotes(t,q),n=un.find(x=>!/「/.test(x)&&/說|人/.test(x))||un[0];tips.unshift(`素材裡沒有人說過「${says[3]}」。換成真的查到的事，一樣可以很有戲${n?`，例如：${n}`:""}。`)}
+ if(copyN){tricks.push(trickOf("只抄了一條筆記","compress","neutral","這句是真的，但讀者看不出發生了什麼事。少了前因，真話也沒有用。"));
+  tips.unshift("這句是真的，可是單獨看不知道在講什麼。把發生的事一起寫進來，例如誰、做了什麼。")}
+ else if(copyB){tricks.push(trickOf("整句照抄素材","silent","neutral","內容是真的，但這是素材，還不是標題。"));
+  tips.unshift("這是把素材整句貼上來。挑一個最有戲的地方，換成你自己的說法。")}
  if(!tips.length)tips.push("兩個分數同時站得住，這是最難的一格。試試更難的素材。");
 
  return {total:appeal,appeal,truth,good,bad,tips,tricks,hon,hGrade,
@@ -291,7 +304,8 @@ function score1(raw,q){
   /* 兩個閘門共用一行提示。拆解面板要能自我解釋（第 5 節）——
      分數被打折而畫面上看不出來，玩家只會覺得引擎在亂給分。 */
   gateNote:[gate<1?`題材辨識度不足，吸引力打了 ${Math.round(gate*100)} 折`:"",
-            vGate<1?`沒有可查證的具體內容，真實性打了 ${Math.round(vGate*100)} 折`:""]
+            vGate<1?`沒有可查證的具體內容，真實性打了 ${Math.round(vGate*100)} 折`:"",
+            copyN?"整句照抄筆記，吸引力打了 70 折，真實性打了 60 折":copyB?"整句照抄素材，吸引力打了 70 折":""]
            .filter(Boolean).join("　"),
   foot:(a,tr)=>`模擬觸及：<b>${(Math.round(Math.pow(a,2.7)/100)*100).toLocaleString()}</b> 次　點進來罵人的比例：<b>${clamp(100-tr,0,100)}%</b>（純屬娛樂）`};
 }
