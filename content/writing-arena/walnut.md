@@ -8,7 +8,7 @@ read: trick-sorry
 game_id: walnut
 game_kind: write
 pack: tw-service
-# 24 題。261225 r7 主持人同意公開。
+# 80 題。261225 r7 主持人同意公開。
 live: true
 icon: 📨
 tagline: 很有禮貌，而且什麼都沒答應

@@ -9,7 +9,7 @@ game_id: button
 game_kind: write
 pack: tw-forward
 notes: tw
-# 24 題。261225 r8 主持人點頭公開。
+# 80 題。261225 r8 主持人點頭公開。
 live: true
 icon: 🌅
 tagline: 早安，這則很重要，請轉給十個人
