@@ -40,6 +40,8 @@
   <div class="lbl" id="workLbl">你 的 作 品</div>
   <textarea id="input"></textarea>
   <div class="cnt num" id="cnt">0 字</div>
+  {{/* 261225 r8：標題的四個條件，邊寫邊亮燈。只有註冊了 form 的遊戲才有 */}}
+  <div class="form4" id="form4" hidden></div>
   <div class="row">
     <button class="go" id="btnGo" disabled>送 審</button>
     <button class="ghost" id="btnSkip">換一題</button>
@@ -59,6 +61,7 @@
       <div class="rank"><div class="rankT" id="rankT">—</div><div class="rankS" id="rankS"></div></div>
     </div>
     <div class="yours" id="yours"></div>
+    <div class="form4" id="form4r" hidden></div>
     {{/* 261225 r8：打半形標點會被笑一句，分數不扣 */}}
     <div class="wink" id="wink" hidden></div>
     <div class="nextup"><b>下一步試試看</b><span id="nextTip"></span><button type="button" class="linkbtn" id="btnMissed" hidden>我有寫，但它沒認出來</button></div>

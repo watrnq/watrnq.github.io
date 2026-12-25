@@ -183,7 +183,10 @@ const KIND=()=>G.kind||"write";
 const KX=()=>{const k=KIND(); if(k==="write")return null;
  const x=(window.KINDS||{})[k]; if(!x)throw new Error("題型 "+k+" 沒有對應的 kind-"+k+".js"); return x};
 function count(){const n=CH($("input").value.trim());const c=$("cnt");c.textContent=G.maxLen?`${n} / ${G.maxLen} 字`:n+" 字";
- c.className="cnt num"+(G.maxLen&&n>G.maxLen?" warn":"");$("btnGo").disabled=n<4}
+ c.className="cnt num"+(G.maxLen&&n>G.maxLen?" warn":"");$("btnGo").disabled=n<4;
+ if($("form4"))paintForm($("form4"),G.form&&S.queue.length?G.form($("input").value,G.topics[S.queue[S.i]]):null,n>0)}
+/* 標題的四個條件。還沒寫的時候全部是暗的，寫了才打勾，沒過的不用紅字，免得一開始就像在罵人 */
+function paintForm(el,f,on){el.hidden=!f;if(f)el.innerHTML=f.map(x=>`<span class="${on&&x[1]?"ok":""}">${on&&x[1]?"✓":"○"} ${esc(x[0])}</span>`).join("")}
 
 function paint(r,q,still){
  $("editCard").style.display="none";
@@ -203,6 +206,7 @@ function paint(r,q,still){
  $("rankT").style.color=qk==="both"?"var(--gold)":qk==="appeal"?"var(--hot)":qk==="truth"?"var(--cy)":near?"var(--ink)":"var(--dim)";
  $("gnote").textContent=r.gateNote||"";
  $("yours").textContent=r.text; $("yours").classList.remove("full");
+ if($("form4r"))paintForm($("form4r"),r.form||null,true);
  if($("wink")){$("wink").hidden=!r.wink;$("wink").textContent=r.wink||""}
  $("bars").innerHTML=r.parts.map(d=>`<div class="bar"><span>${d[0]}</span><div class="track"><div class="fill" style="background:${d[3]}"></div></div><span class="num">${d[1]}/${d[2]}</span></div>`).join("");
  requestAnimationFrame(()=>[...document.querySelectorAll("#bars .fill")].forEach((f,i)=>f.style.width=(r.parts[i][1]/r.parts[i][2]*100)+"%"));

@@ -376,3 +376,6 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .brief[hidden],.lbl[hidden]{display:none}
 .notes.only{margin-top:0;font-size:16px}
 .wink{margin-top:10px;font-size:14px;color:var(--gold)}
+.form4{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 2px;font-size:13px;color:var(--dim)}
+.form4[hidden]{display:none}
+.form4 .ok{color:var(--ok)}
