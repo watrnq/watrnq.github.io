@@ -15,9 +15,12 @@ function score11(raw,q){
  const t=raw.trim(),u=numNorm(t),len=CH(t),I=(q&&q.inc)||{prob:[],act:[]};
  const H=a=>a.filter(w=>hasNorm(u,w));
  const po=hits(t,L.polite),ca=hits(t,L.care),re=hits(t,L.relay),ba=hits(t,L.back),ru=hits(t,L.rule),so=hits(t,L.soon);
- const prob=H(I.prob),time=(u.replace(/的1天|(有|差|多|少)1點/g,"　").match(TIME)||[])[0],who=(t.match(WHO)||u.match(WHO)||[])[0];
+ /* 261225 r8：照抄客人的話不是承諾。「客人訂 26 號的鞋，收到 24 號，週六婚禮要穿」原本拿到 80 分，
+    因為「週六」被當成期限、整句被當成動作。和素材一模一樣的小句，找動作、期限、窗口時先拿掉；「講出客人的事」照算。 */
+ const bb=numNorm(q&&q.b||"").replace(/[。]/g,"，"),own=u.split(/(?<=[，。；！!？?\n])/).filter(x=>{const y=x.replace(/[，。；！!？?\n]/g,"");return !(CH(y)>=4&&bb.includes(y))}).join("");
+ const prob=H(I.prob),time=(own.replace(/的1天|(有|差|多|少)1點/g,"　").match(TIME)||[])[0],who=(own===u&&t.match(WHO)||own.match(WHO)||[])[0];
  /* 「已經轉達」不是動作：把轉達的那一小句拿掉再找 */
- const cl=u.split(/[，。；！!？?\n]/).filter(x=>!L.relay.some(w=>x.includes(w))&&!L.back.some(w=>x.includes(w))&&!L.rule.some(w=>x.includes(w))&&!/(無法|不能|沒辦法|恕|不予|捨不得|不如|建議|難免|每天|很多客人|就會(散|好|恢復|消失)|可惜|偶爾)/.test(x));
+ const cl=own.split(/[，。；！!？?\n]/).filter(x=>!L.relay.some(w=>x.includes(w))&&!L.back.some(w=>x.includes(w))&&!L.rule.some(w=>x.includes(w))&&!/(無法|不能|沒辦法|恕|不予|捨不得|不如|建議|難免|每天|很多客人|就會(散|好|恢復|消失)|可惜|偶爾)/.test(x));
  const act=cl.map(x=>(x.match(ACT)||x.match(ACT2)||[])[0]||I.act.find(w=>hasNorm(x,w))).filter(Boolean);
  /* 結構判斷（第八批）：詞表追不上講法。寫得出時間、又不是罐頭或推託的小句，就是一個承諾。
     過去的事（「等了 21 天」「昨天沒來」）不算，那是在講客人遇到什麼。 */
