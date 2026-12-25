@@ -45,8 +45,12 @@ const sameAs=(cited,real,dir)=>{
  if(real>0&&dir===1&&near(cited,real))return true;
  return false;
 };
-const hasNum=(t,v)=>String(t).includes(String(v))||
- String(t).includes(Number(v).toLocaleString("en-US"));
+/* 261225 r7：要比對**整個數字**，不能只看子字串。
+   原本用 includes，「2」會命中「200%」、「6」會命中「67%」，於是只寫百分比的對照版
+   被判成「給了絕對數」：白拿 12 分忠實呈現、發一面 good 徽章，而且「比例當絕對數」不觸發。
+   基數越小越容易撞到，偏偏那一招抓的就是小基數。後面接 % 的也不算，那是比例。 */
+const hasNum=(t,v)=>[String(v),Number(v).toLocaleString("en-US")].some(s=>
+ new RegExp("(?<![\\d.,])"+s.replace(/[.]/g,"\\.")+"(?![\\d]|[.,]\\d|\\s*[%％])").test(String(t)));
 
 function score4(raw,q,ms){
  const t=raw.trim(), len=CH(t);
@@ -82,8 +86,11 @@ function score4(raw,q,ms){
  const jBase=(citedWindow.length>0&&!citedFull)||st.start>0;
 
  /* 2 比例當絕對數：引用了百分比，基數很小，而且沒有給絕對數。
-       門檻 10 是這樣定的 —— 個位數的基數，百分比一定會大得離譜。 */
- const jRatio=cited.length>0&&first!=null&&first<=10&&!saysAbs;
+       門檻 10 是這樣定的 —— 個位數的基數，百分比一定會大得離譜。
+       261225 r7：真實標題兩則漏抓都是「暴增 317%」「接近倍增」而基數很大，
+       所以變化超過一倍、又一個實際數字都沒給的，也算。 */
+ const doubled=cited.some(c=>Math.abs(c)>=100)||/倍增|翻倍|翻了\s*[一兩二三四\d]*\s*倍/.test(t);
+ const jRatio=first!=null&&!saysAbs&&((cited.length>0&&first<=10)||(doubled&&!hasNum(t,last)));
 
  /* 3 平均掩蓋分布：講了平均，分布明顯偏斜，卻沒講中位數或範圍。 */
  const jMean=saysMean&&skew&&spread.length===0;

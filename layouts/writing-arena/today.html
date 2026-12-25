@@ -1,0 +1,9 @@
+{{- /*  今日一題的固定網址（261225 r7）。分享文字都連到這裡，由瀏覽器依台灣日期轉到當天那一款。
+    算法要和 app.js 的 DAYNO／DAYIDS 一致。沒有 JavaScript 就列出所有遊戲。  */ -}}
+{{ define "main" }}
+{{- $live := slice }}{{ with site.GetPage "/writing-arena" }}{{ $live = (where (where .Pages "Layout" "game") "Params.live" "!=" false).ByWeight }}{{ end }}
+{{- $urls := slice }}{{ range $live }}{{ $urls = $urls | append .RelPermalink }}{{ end }}
+<div class="lede"><h1>今日一題</h1><p>正在帶你去今天的題目。沒有自動跳轉的話，從下面選一款開始。</p></div>
+<nav class="games">{{ range $live }}<a class="gcard" href="{{ .RelPermalink }}"><span class="gi">{{ .Params.icon }}</span><span style="flex:1;min-width:0"><span class="gt">{{ .Title }}</span><span class="gg">{{ .Params.tagline }}</span></span></a>{{ end }}</nav>
+<script>(function(){var u={{ $urls | jsonify | safeJS }};if(u.length)location.replace(u[Math.floor((Date.now()+288e5)/864e5)%u.length]+"?day=1")})();</script>
+{{ end }}

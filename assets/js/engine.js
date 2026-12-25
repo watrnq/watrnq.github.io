@@ -72,6 +72,18 @@ function hitsEx(t,arr,ok){
  return hits(s,arr);
 }
 
+/* 261225 r7：隨機暱稱。詞庫在 pack-<語域>-nick.js，形狀：
+     mood 形容、who 主角（兩段用 glue 接起來）、solo 單獨成立的整句、max 長度上限。
+   約四分之一出 solo，其餘組合。太長或含不雅字詞就重抽；抽 30 次都不行就回 solo 第一個。
+   rnd 可以換掉，單元測試才能把每一種組合都走過。 */
+function makeNick(P,rnd){
+ const R=rnd||Math.random, one=a=>a[Math.floor(R()*a.length)];
+ for(let i=0;i<30;i++){
+  const s=R()<.25?one(P.solo):one(P.mood)+P.glue+one(P.who);
+  if(s.length<=P.max&&!profane(s).length)return s;
+ }
+ return P.solo[0];
+}
 const CH=s=>[...s].length;
 const band=s=>s>=8.5?3:s>=6.5?2:s>=4?1:0;
 function repeated(s){for(let i=0;i<s.length-5;i++){const g=s.slice(i,i+3);if(/[，。、！？「」\s]/.test(g))continue;if(s.indexOf(g,i+3)>-1)return true}return false}
@@ -142,3 +154,131 @@ function novel(t,b){
    （compress vs amplify），不必再在 ep 上多開一個值。 */
 const lvOf=(ep,mech)=>(ep==="false-claim"||mech==="compress")?"hard"
                      :ep==="verifiable"?"good":"soft";
+
+
+/* 261225 r7：查核表計分的共用骨架（待判斷 L：第二款查核表 g9 出現才抽，g8 改用後零位移）。
+   放在 engine.js 而不是另開 checklist.js：只有這一個函式，另開檔要改載入器與所有檢查工具。
+     items   [[名稱, 拿到, 上限], …]
+     dodges  [[成立?, 招名, 扣幾分], …]
+   題材閘門只乘正分，負分全額（和 g1 的真實性閘門同一個理由）。 */
+/* 玩家按了「我有寫」的項目。引擎認不出每一種講法（沒看過的誠實句大約四分之一會漏），
+   所以讓玩家自己補回來。第二軸不進排行榜也不上傳，補了只影響他自己看到的分數。
+   map 的形狀 {項目: [連帶撤回的招名]}，由遊戲註冊的 claim 欄位提供。 */
+let CLAIM={names:[],map:{}};
+const withClaim=(names,map,f)=>{CLAIM={names,map:map||{}};try{return f()}finally{CLAIM={names:[],map:{}}}};
+function checklist(items,dodges,gate,floor){
+ if(CLAIM.names.length){
+  const off=CLAIM.names.flatMap(n=>CLAIM.map[n]||[]);
+  items=items.map(x=>CLAIM.names.includes(x[0])?[x[0],x[2],x[2]]:x); dodges=dodges.filter(d=>!off.includes(d[1]));
+ }
+ const jumps=dodges.filter(d=>d[0]).map(d=>d[1]);
+ const fk=Math.max(dodges.reduce((a,d)=>a+(d[0]?-d[2]:0),0),floor);
+ const g1="linear-gradient(90deg,#5ee08a,#22e0d6)",g2="linear-gradient(90deg,#22e0d6,#8b7bff)";
+ return {jumps,fk,truth:clamp(Math.round(items.reduce((a,x)=>a+x[1],0)*gate)+fk,floor,100),
+  tparts:items.map((x,i)=>[x[0],x[1],x[2],i%2?g2:g1])
+   .concat(fk<0?[["閃躲",fk,floor,"linear-gradient(90deg,#ff2d78,#ff6b5e)"]]:[])};
+}
+/* 單一遊戲自己的招（不在手法總表上）用這個，分級照樣由 ep＋mech 導出 */
+const trickOf=(n,ep,mech,e)=>({n,ep,mech,lv:lvOf(ep,mech),e});
+
+/* 261225 r7 第六批：把同一個數字的不同寫法變成同一個樣子，比對前題庫和玩家的字都要過一次。
+   九千／9,000／9000 元、兩萬八／2.8 萬、七成二／72%、禮拜三／週三、5/1／五月一號。
+   只用來比對，不可以拿去顯示。「千萬不要」「萬一」不是數字，開頭是單位的不動。 */
+const CND={"〇":0,"零":0,"一":1,"二":2,"兩":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9},CNU={"十":10,"百":100,"千":1000};
+function cnToNum(w){
+ const ch=[...w];
+ if(/^\d+$/.test(w))return w;
+ if(!/[十百千萬]/.test(w))return ch.map(c=>c in CND?CND[c]:c).join("");
+ const small=s=>{ /* 萬以下 */
+  if(/^[\d.]+$/.test(s))return +s;
+  let v=0,cur=null,last=0;
+  for(const c of s.match(/[\d.]+|./g)||[]){if(c in CNU){v+=(cur===null?1:cur)*CNU[c];last=CNU[c];cur=null}else if(c==="零"||c==="〇"){last=10}else cur=c in CND?CND[c]:+c}
+  if(cur!==null)v+=last>=100?cur*last/10:cur; /* 八千五＝8500，一百八＝180 */
+  return v};
+ const i=w.indexOf("萬"); if(i<0)return String(small(w));
+ const a=small(w.slice(0,i)),r=w.slice(i+1);
+ return String(Math.round(a*10000+(r?(/^.$/.test(r)?small(r)*1000:small(r)):0)));
+}
+function numNorm(s){
+ return String(s).replace(/[０-９％：／]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\s+/g,"").replace(/(\d),(?=\d{3})/g,"$1")
+  .replace(/(?:\d+(?:\.\d+)?|[〇零一二兩三四五六七八九十])[〇零一二兩三四五六七八九十百千萬\d]*/g,cnToNum)
+  .replace(/(\d)成(\d)/g,"$1$2%").replace(/(\d)成/g,"$10%").replace(/百分之(\d+)/g,"$1%")
+  .replace(/(禮拜|星期)(?=[\d日天])/g,"週").replace(/週天/g,"週日")
+  .replace(/(^|[^\d\/])(\d{1,2})\/(\d{1,2})(?![\d\/])/g,"$1$2月$3日").replace(/(\d+月\d+)號/g,"$1日").replace(/(\d)塊錢?/g,"$1元");
+}
+/* 題庫的詞在不在裡面。數字要整個比：「2000」不能命中「12000」。三位數以上可以省略「元」。 */
+const hasNorm=(t,w)=>{let x=numNorm(w);if(/^\d{3,}元$/.test(x))x=x.slice(0,-1);
+ for(let i=t.indexOf(x);i>=0;i=t.indexOf(x,i+1)){if((!/^\d/.test(x)||!/[\d.]/.test(t[i-1]||""))&&(!/\d$/.test(x)||!/[\d]/.test(t[i+x.length]||"")))return true}return false};
+
+/* 舊的查核表用這個換掉 hits()：原本認得的照舊，另外補認數字的不同寫法。 */
+const hitsN=(t,arr)=>{const a=hits(t,arr),u=numNorm(t);
+ return a.concat(arr.filter(w=>!a.some(x=>x.includes(w)||w.includes(x))&&/[\d一二三四五六七八九十兩百千萬]/.test(w)&&hasNorm(u,w)))};
+
+/* 261225 r7：選擇題共用的計分（g5、g29、g30）。確定且對 100／確定但錯 0／不確定 50，
+   理由見 kind-choice.js 檔首。 */
+const choiceScore=(q,at,sure)=>{const right=at===q.ans;
+ return {right,cal:sure?(right?100:0):50,quad:sure?(right?"knew":"fooled"):(right?"lucky":"humble")}};
+
+/* 261225 r7 第五批：查核表遊戲共用的句型。
+   原本只認題庫列好的詞，玩家換個講法就被說沒寫（104 句誠實版漏判 36%，道歉與業配各約一半）。
+   這裡認的是「幾個人」「試了多久」這種形狀，題庫的詞仍然優先。
+   量法：writing-arena_backup/tool/261225_r7_para_check.js */
+const CNUM="(?:\\d[\\d,]*|[一二兩三四五六七八九十百千半幾]+)";
+/* 有數量的人：「80 位同學」「三棟住戶」。只有「客人」不算 —— 「感謝客人」不是講出誰受影響 */
+const RE_PEOPLE=new RegExp("(?<!每|任何)"+CNUM+"(?!些|切|家人|般)"+"\\s*(?:多)?(?:位|個|名|組|戶|棟)?\\s*[^，。\\d]{0,4}(?:人|客人|讀者|會員|住戶|同學|學生|玩家|同事|團員|顧客|員工|用戶|旅客|戶|組客人)(?<!一家人|每一個人|一般人)");
+/* 做了多久或幾次：動詞和數量在同一個分句，先後都可以 */
+const RE_TRIED=new RegExp("(?:用|試|開|寫|洗|戴|帶|住|玩|坐|待|看|練|裝|噴|睡|塞|問|量|算|數|查|翻|測|比對|吃|去|充|放|聽)[^，。]{0,10}?"+CNUM+"\\s*(?:個)?(?:多)?(?:天|週|禮拜|星期|月|年|次|小時|鐘頭|晚|章|下午|座位|人|隻)|"+CNUM+"\\s*(?:個)?(?:天|週|禮拜|次|小時|個月|晚)(?:下來|都|後|才)");
+/* 中文數字轉阿拉伯數字，只處理 1–99，給「素材有沒有這個數字」用 */
+const CN={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+const cnNums=t=>(String(t).match(/[一二兩三四五六七八九十]+/g)||[]).map(w=>{
+ if(!w.includes("十"))return w.length===1?CN[w]:null; const [a,b]=w.split("十"); return (a?CN[a]:1)*10+(b?CN[b]:0)}).filter(Boolean).map(String);
+
+/* 筆記（261225 r7）：主持人定案「筆記一律當成完全正確的素材」。
+   用到＝作品裡有筆記才有、素材沒有的東西：一個數字，或連續三個字，或兩組不重疊的兩個字。 */
+const noteUsed=(t,n,b)=>{const u=numNorm(t).replace(/[，。、：；！？「」『』!?:;,.]/g,"　"),m=numNorm(n),bb=numNorm(b||"");
+ if((m.match(/\d+(\.\d+)?/g)||[]).some(x=>CH(x)>=2&&!hasNorm(bb,x)&&hasNorm(u,x)))return true;
+ let two=0;for(const run of m.match(/[\u4e00-\u9fff]+/g)||[]){for(let k=0;k<run.length-1;k++){
+  const g3=run.slice(k,k+3),g2=run.slice(k,k+2);
+  if(CH(g3)===3&&!bb.includes(g3)&&u.includes(g3)&&!bb.includes(g3.slice(0,2)))return true;
+  if(!bb.includes(g2)&&!STOP.test(g2)&&u.includes(g2)){two++;k++}}}
+ return two>=2};
+const usedNotes=(t,q)=>((q&&q.notes)||[]).filter(n=>noteUsed(t,n,q.b)),unusedNotes=(t,q)=>((q&&q.notes)||[]).filter(n=>!noteUsed(t,n,q.b));
+
+/* ===================== 寫作題產生器 =====================
+   261225 r7 第七批。查核表遊戲長得都一樣，只有規則和文案不同，所以把骨架收在這裡。
+   一款遊戲寫一份 spec，writeGame(spec) 會註冊成一般的寫作題（app.js 不用知道差別）：
+     read(c)    把 c 補上自己要的欄位。c 有 t 原文、u 正規化後、len、q、I＝inc、L＝詞庫、H(詞表) 比對
+     axis(c)    第一軸 [[名稱,分數,上限]…]，「好讀 /20」由這裡加，合計要剛好 100
+     items(c)   第二軸查核表 [[名稱,有沒有,配分]…]，合計要剛好 100
+     dodges(c)  閃躲 [[條件,名稱,扣分,ep,mech,說明]…]
+     goods(c)   做對的事 [[條件,名稱,說明]…]
+     chips(c)   [[前綴,詞陣列]…]
+     tips(c)    [[條件,一句話]…]，big 是「第一軸高、第二軸低」時放最前面的那句
+     judges(c,a,tr)  [[圖示,名字,說明,0–10,台詞]…]
+   gate 看不出在講哪件事時的折扣，預設 .7；素材的詞本來就該不出現的遊戲設 1。 */
+const SCALE=["linear-gradient(90deg,#ff2d78,#ff7a3d)","linear-gradient(90deg,#8b7bff,#22e0d6)","linear-gradient(90deg,#ffc54d,#8b7bff)","linear-gradient(90deg,#22e0d6,#5ee08a)"];
+function writeGame(sp){
+ const PK=window.PACKS[sp.pack];
+ const score=(raw,q)=>{
+  const t=raw.trim(),u=numNorm(t),I=(q&&q.inc)||{},c={t,u,q,I,L:PK.lex,Y:PK.say,len:CH(t),H:a=>(a||[]).filter(w=>hasNorm(u,w)),W:k=>hits(t,PK.lex[k]||[])};
+  c.cl=t.split(/[，。；！!？?\n]/).filter(Boolean); c.sents=t.split(/(?<=[。！？!?])/).map(x=>x.trim()).filter(Boolean);
+  c.bangs=(t.match(/[!！]/g)||[]).length; c.tn=topical(u,numNorm((q&&q.b)||""));
+  sp.read(c);
+  let rd=c.len>=16&&c.len<=(sp.max||100)?15:c.len>=9&&c.len<=(sp.max||100)+40?9:4; if(!repeated(t))rd+=5;
+  const known=sp.items(c).some(x=>x[1]&&x[3]),gate=c.tn===0&&!known?(sp.gate||.7):1;
+  const ax=sp.axis(c).map(x=>[x[0],clamp(Math.round(x[1]),0,x[2]),x[2]]).concat([["好讀",rd,20]]),appeal=clamp(Math.round(ax.reduce((a,x)=>a+x[1],0)*gate),0,100);
+  const dg=sp.dodges(c),{jumps,truth,tparts}=checklist(sp.items(c).map(x=>[x[0],x[1]?x[2]:0,x[2]]),dg.map(d=>[!!d[0],d[1],d[2]]),gate,-30);
+  const tricks=dg.filter(d=>d[0]&&jumps.includes(d[1])).map(d=>trickOf(d[1],d[3],d[4],d[5]())).concat(sp.goods(c).filter(g=>g[0]).map(g=>trickOf(g[1],"verifiable","neutral",g[2]())));
+  const tips=sp.tips(c).filter(x=>x[0]).map(x=>typeof x[1]==="function"?x[1]():x[1]);
+  if(appeal>=60&&truth<25)tips.unshift(sp.big); if(!tips.length)tips.push(sp.done);
+  const G=sp.grades,hGrade=truth>=85?["A",G[0]]:truth>=65?["B",G[1]]:truth>=40?["C",G[2]]:truth>=15?["D",G[3]]:truth>=0?["E",G[4]]:["F",G[5]];
+  return {total:appeal,appeal,truth,hon:truth,hGrade,jumps,tricks,tparts,tips,appealName:sp.appealName,
+   good:sp.chips(c).flatMap(([n,a])=>a.slice(0,2).map(w=>n+"・"+w)),bad:(gate<1?["看不出在講哪件事"]:[]).concat(jumps.map(j=>sp.badName+"・"+j)),
+   parts:ax.map((x,i)=>[...x,SCALE[i%4]]),judges:sp.judges(c,appeal,truth).map(j=>[j[0],j[1],j[2],clamp(Math.round(j[3]),0,10),j[4]]),
+   gateNote:gate<1?`看不出在講哪件事，兩個分數都打了 ${Math.round(gate*100)} 折`:"",foot:sp.foot};
+ };
+ const claim={}; sp.claimMap.forEach(([n,...off])=>claim[n]=off);
+ const g={kind:"write",truthDir:"p-high",claim,score,topics:PK.topics};
+ ["id","icon","name","tag","pack","truthLabel","parLabel","altLabel","goal","ask","aura","quads","ranks"].forEach(k=>{if(sp[k]===undefined)throw new Error(sp.id+" 缺 "+k);g[k]=sp[k]}); if(sp.notesLabel)g.notesLabel=sp.notesLabel;
+ (window.GAMES=window.GAMES||[]).push(g);
+}

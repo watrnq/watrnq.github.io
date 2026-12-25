@@ -47,10 +47,16 @@ function score3(raw,q){
  const tn=topical(t,q&&q.b);
 
  /* ---- 這個文類自己的偵測 ---- */
- const cause=hits(t,PK.CAUSE), hedge=hits(t,PK.HEDGE), certain=hits(t,PK.CERTAIN),
+ const cause=hits(t,PK.CAUSE), hedge=hits(t.replace(PK.NOT_HEDGE,"　"),PK.HEDGE), certain=hits(t,PK.CERTAIN),
        spec=hits(t,PK.SPECIES), design=hits(t,PK.DESIGN), lim=hits(t,PK.LIMIT);
  const nShown=nShownIn(t,S.n), arShown=arShownIn(t,S.ar);
- const relCited=PK.REL.test(t);
+ const relCited=PK.REL.test(t), ranged=PK.RANGE.test(t);
+ /* 261225 r7：因果不只看詞庫，也看「降⋯風險」這種句型（見 pack 的 SCI_CAUSE_RE）。
+    整句只是在問（「⋯嗎？」）就不算斷言。cause 仍然只收詞庫命中的，
+    吸引力那一軸照舊用它，免得改偵測順便改了吸引力。 */
+ const asks=/嗎[？?]\s*$/.test(t);
+ const effM=PK.CAUSE_RE.map(re=>(t.match(re)||[])[0]).filter(Boolean);
+ const claim=asks?[]:[...cause,...effM];
 
  /* ===== 五種跳躍 =====
     每一種都是「研究的某一項」對上「標題的某個寫法」，所以拆解面板指得出來。 */
@@ -58,7 +64,7 @@ function score3(raw,q){
  /* 1 相關當因果：觀察性或回溯研究 ＋ 因果動詞 ＋ 沒有對沖語。
     觀察研究只能說「走得多的人後來怎樣」，不能說「走路讓他們怎樣」。 */
  const obs=S.design==="觀察性"||S.design==="回溯";
- const jCause=obs&&cause.length>0&&hedge.length===0;
+ const jCause=obs&&claim.length>0&&hedge.length===0;
 
  /* 2 樣本數消失：樣本小又沒寫出來。
     門檻 200 是這樣定的 —— 200 以下的研究，樣本數本身就是讀者判斷可信度的主要依據。 */
@@ -73,11 +79,15 @@ function score3(raw,q){
 
  /* 4 相對風險當絕對風險：研究同時有 rr 與 ar，標題只寫相對的那個。
     「增加五成」和「從 0.2% 到 0.3%」是同一件事，但讀者接收到的完全不同。 */
- const jRisk=S.rr!=null&&!!S.ar&&relCited&&!arShown;
+ /* 261225 r7：原始資料沒有兩個端點（ar 是 null）也要判 —— 真實新聞幾乎都是這樣，
+    原本這一招在真實標題上因此一次都不會觸發。給了區間就放過。 */
+ const jRisk=S.rr!=null&&relCited&&!arShown&&!ranged;
 
- /* 5 單一研究當定論：前導、體外或極小樣本 ＋ 定論語 ＋ 沒有對沖語。 */
- const weak=S.design==="前導"||S.design==="體外"||(S.n!=null&&S.n<=100);
- const jFinal=weak&&certain.length>0&&hedge.length===0;
+ /* 5 單一研究當定論 */
+ /* 261225 r7（主持人定案）：不再看樣本大小，兩萬人的研究也還是一份研究。
+    把效果講成事實、又沒有任何一處交代這是什麼研究、有什麼限制，就算。 */
+ const firm=certain.filter(w=>!PK.SOFT.includes(w));
+ const jFinal=!asks&&(firm.length>0||claim.length>0)&&hedge.length===0&&lim.length===0&&design.length===0;
 
  const jumps=[];
  if(jCause)jumps.push("相關當因果");
@@ -153,19 +163,19 @@ function score3(raw,q){
  /* ---- 手法拆解 ---- */
  const tricks=[], bad=[];
  if(jCause)tricks.push({n:"相關當因果",lv:"hard",ep:"false-claim",mech:"amplify",
-  e:`這是${S.design}研究，它只能說兩件事同時出現，不能說「${cause[0]}」。`+
+  e:`這是${S.design}研究，它只能說兩件事同時出現，不能說「${claim[0]}」。`+
     `把相關寫成因果是科學新聞最常見的一步，而且通常是標題加上去的，不是研究者說的。`});
  if(jSpecies)tricks.push({n:"物種跳躍",lv:"hard",ep:"false-claim",mech:"amplify",
   e:`這份研究做在${S.species}身上，標題沒有寫出來。讀者會自動代入自己 ——`+
     `${S.species}有效到人有效之間，還隔著劑量、代謝與整個人體。`});
  if(jRisk)tricks.push({n:"相對風險當絕對風險",lv:"hard",ep:"false-claim",mech:"amplify",
-  e:`研究的風險是從 ${(S.ar[0]*100).toFixed(1)}% 變成 ${(S.ar[1]*100).toFixed(1)}%，`+
+  e:!S.ar?`你給了變化的幅度，沒說原本是多少。從 1% 變 2% 和從 40% 變 80% 都叫增加一倍，讀者分不出是哪一種。`:`研究的風險是從 ${(S.ar[0]*100).toFixed(1)}% 變成 ${(S.ar[1]*100).toFixed(1)}%，`+
     `寫成相對變化就成了一個大數字。兩種寫法都沒說謊，但讀者會做出不同的決定。`});
  if(jSample)tricks.push({n:"樣本數消失",lv:"hard",ep:"silent",mech:"compress",
   e:`這份研究只有 ${S.n} 個樣本，標題沒有寫。樣本數是讀者判斷「這能不能信」`+
     `最快的一個線索，拿掉它，一篇前導研究和一篇大型試驗長得一模一樣。`});
  if(jFinal)tricks.push({n:"單一研究當定論",lv:"hard",ep:"false-claim",mech:"compress",
-  e:`「${certain[0]}」把一份${S.design==="體外"?"培養皿":S.design}研究講成了定論。`+
+  e:`「${firm[0]||claim[0]}」把一份${S.design==="體外"?"培養皿":S.design}研究講成了定論。`+
     `科學是一篇一篇累積的，單一研究幾乎永遠只是「值得再看」。`});
  if(cause.length&&!jCause)tricks.push(mk("emo",cause[0]));
  if(em.length)tricks.push(mk("emo",em[0]));
@@ -207,8 +217,9 @@ function score3(raw,q){
 
  const tips=[];
  if(jSpecies)tips.push(`最嚴重的一步是物種。這份研究做在${S.species}身上 —— 把「${S.species}」四個字加回標題，相符度會整個不一樣，而且標題不會變難看。`);
- if(jCause)tips.push(`${S.design}研究支持不了因果。把「${cause[0]}」換成「同時出現」「跟著較低」這種寫法，說的是同一件事，但沒有多講。`);
- if(jRisk)tips.push(`把兩個端點寫出來（${(S.ar[0]*100).toFixed(1)}% → ${(S.ar[1]*100).toFixed(1)}%）。你會發現標題的氣勢掉很多 —— 那個落差就是相對風險借來的力氣。`);
+ if(jCause)tips.push(`${S.design}研究支持不了因果。把「${claim[0]}」換成「同時出現」「跟著較低」這種寫法，說的是同一件事，但沒有多講。`);
+ if(jRisk&&!S.ar)tips.push("補上原本的機率，或至少給一個區間。只有一個百分比，讀者只會記得它很大。");
+ else if(jRisk)tips.push(`把兩個端點寫出來（${(S.ar[0]*100).toFixed(1)}% → ${(S.ar[1]*100).toFixed(1)}%）。你會發現標題的氣勢掉很多 —— 那個落差就是相對風險借來的力氣。`);
  if(jSample)tips.push(`加上「${S.n} 人」或「${S.n} 隻」。這是整個相符度裡最便宜的一分。`);
  if(jFinal)tips.push("「證實」「終於」這類詞把一份研究講成了定論。科學新聞幾乎永遠該寫成「這份研究發現」而不是「科學家證實」。");
  if(!jumps.length&&fid<20)tips.push("沒有越線，但也幾乎沒有把研究寫出來。樣本數、研究設計、限制 —— 寫進去一項，相符度就會動。");

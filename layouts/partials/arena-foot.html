@@ -6,6 +6,7 @@
 {{- $tricks := site.GetPage "/writing-arena/tricks" -}}
 <p class="foot">
   {{- with $tricks }}<a href="{{ .RelPermalink }}">手法說明</a>　·　{{ end }}
+  {{- with site.GetPage "/writing-arena/classroom" }}<a href="{{ .RelPermalink }}">教室怎麼用</a>　·　{{ end }}
   {{- with $privacy }}<a href="{{ .RelPermalink }}">隱私權政策</a>{{ end }}　·　{{ with $about }}<a href="{{ .RelPermalink }}">關於這個站</a>{{ end }}
 </p>
 {{- if eq .Layout "game" }}

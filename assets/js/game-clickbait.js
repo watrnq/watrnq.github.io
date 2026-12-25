@@ -4,24 +4,43 @@
    pack 宣告了 L1，遊戲檔再宣告一次就是 SyntaxError —— 瀏覽器和校準腳本都會死。
    每款遊戲各自閉包，之後 g2、g3 用同名變數也不會互撞。 */
 (function(){
-const PK=window.PACKS["tw-headline"];
+/* 261225 r7（g1-cn）：同一套公式吃不同語域包。計分包成 make()，
+   頁面載到哪一包就註冊哪一款；中國版的名稱、說明、排名放在包裡的 game 欄位。 */
+function make(PK){
 const L1=PK.lex, UNIT1=PK.UNIT1, NUMS=PK.NUMS, OPEN_S=PK.OPEN_S, OPEN_W=PK.OPEN_W, SAY1=PK.say;
 /* 261224 r6：org 與 so 的安全詞，見 engine.js 的 hitsEx() 與 pack 的註解。 */
-const ORG_OK=PK.ORG_OK, SO_OK=PK.SO_OK;
+const ORG_OK=PK.ORG_OK, SO_OK=PK.SO_OK, LIST1=PK.LIST1, SPEC1=PK.SPEC1;
+
+/* 是「人」的權威詞；其餘（研究、統計⋯）是文件或機構。 */
+const PERSON=/醫|專家|教授|營養師|医|专家|营养师/;
+/* 有沒有講哪一科。獸醫、牙醫、中醫、營養師本身就是領域。
+   「科」前面要接得到「醫」附近，才不會把「百科」「科技」算進來。 */
+const FIELD_DOC=/(內|外|婦產|小兒|兒|眼|牙|耳鼻喉|皮膚|骨|神經|精神|身心|心臟|胸腔|腎臟|腸胃|肝膽|家醫|復健|急診|泌尿|腫瘤|代謝|感染|放射|麻醉|整形)(內|外)?科|獸醫|牙醫|中醫|營養師|兽医|牙医|中医|营养师|(內|外|婦產|妇产|小儿|儿|眼|皮肤|神经|心脏|急诊|消化|呼吸)科(?=医|主任)|(重症|急診|減重|兒|眼|皮膚|家)醫|[\u4e00-\u9fff]{1,4}(學|系)(的)?教授/;
+/* 全名：姓＋兩個字緊貼職稱，前後都認（王小明醫師／醫師王小明）。
+   單寫「林醫師」不算 —— 讀者還是查不到是哪一位。
+   機構與科別的字會長得像名字（「高雄醫師」「皮膚科醫師」），所以列排除字。 */
+const SUR="陳林黃張李王吳劉蔡楊許鄭謝郭洪邱曾廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾游詹胡张刘杨许郑谢吕赖苏庄卢颜邓韩施沈余盧梁趙顏柯翁魏孫戴范方宋鄧杜傅侯曹薛丁馬董唐藍石卓溫姚馮";
+const NOT_NAME=/[科院系所署局部位名家的說曝揭示警提醒雄齡壓血]/;
+function NAMED_DOC(t){
+ const a=new RegExp("(["+SUR+"][\\u4e00-\\u9fff]{2})(?:醫師|醫生|营养师|医师|医生|營養師|獸醫師?|教授|主任|博士)","g"),
+       b=new RegExp("(?:醫師|醫生|医师|医生|营养师|专家|名醫|營養師|獸醫師?|教授|主任|專家)(["+SUR+"][\\u4e00-\\u9fff]{2})(?=[：:，、！？「\\s說曝揭提警分表指建]|$)","g");
+ for(const re of [a,b])for(const m of t.matchAll(re))if(!NOT_NAME.test(m[1]))return true;
+ return false;
+}
 
 function score1(raw,q){
- const t=raw.trim(), len=CH(t);
+ const t=(PK.norm?PK.norm(raw):raw).trim(), len=CH(t);
  const cS=hits(t,L1.cS),cM=hits(t,L1.cM),em=hits(t,L1.em),au=hits(t,L1.au),
        ut=hits(t,L1.ut),us=hits(t,L1.us),
        so=hitsEx(t,L1.so,SO_OK),tw=hits(t,L1.tw),hy=hits(t,L1.hy),pl=hits(t,L1.pl),
        rl=hits(t,L1.rl),ob=hits(t,L1.ob),org=hitsEx(t,L1.org,ORG_OK),
        cr=hits(t,L1.cr),crR=hits(t,L1.crR),th=hits(t,L1.th);
- const digit=/\d/.test(t)||/[一二三四五六七八九十百千萬兩]\s*(年|月|日|天|分鐘|小時|元|倍|次|人|杯|道|行|歲)/.test(t);
+ const digit=/\d/.test(t)||/[一二三四五六七八九十百千萬兩万两]\s*(年|月|日|天|分鐘|小時|分钟|小时|元|倍|次|人|杯|道|行|歲|岁)/.test(t);
  const unit=UNIT1.test(t), quote=/[「」『』""']/.test(t);
  const bangs=(t.match(/[!！]/g)||[]).length, qs=/[?？]/.test(t);
  const clauses=(t.match(/[，,、：:；;—－…]/g)||[]).length;
 
- const vg=hits(t,L1.vg), gos=hits(t,L1.gos);
+ const vg=hits(t,L1.vg), gos=hits(t,L1.gos); /* gos 不計分了，只用來避免重複列出「素材沒有的說法」 */
  const nums=NUMS(t), openS=OPEN_S.test(t), openW=OPEN_W.test(t), open=openS||openW;
  const tn=topical(t,q&&q.b);
 
@@ -49,11 +68,25 @@ function score1(raw,q){
  const named=org.length>0;
  const field=(q&&(q.sp||q.c))||"";
  const xf=so.filter(w=>SPEC1[w]&&field&&SPEC1[w]!==field);
- const authority=so.length>0&&!named;
- const crossfield=xf.length>0;
+ /* 261225 r7（主持人定案）：無名專家改成分項扣分。
+      沒寫哪一科 −4、沒寫哪家醫院 −2、沒寫名字 −2；有名字就完全不扣。
+    原本是整筆 −12。「研究」「統計」這類不是人的出處沒有科別與名字可寫，
+    有機構就不扣（和原本一樣），沒有機構就三項都缺，扣 8。 */
+ const person=so.filter(w=>PERSON.test(w)), byName=person.length>0&&NAMED_DOC(t);
+ const auLack=[];
+ if(so.length&&!byName){
+  if(person.length){
+   if(!FIELD_DOC.test(t))auLack.push(["哪一科",4]);
+   if(!named)auLack.push(["哪家醫院或機構",2]);
+   auLack.push(["名字",2]);
+  }else if(!named)auLack.push(["領域",4],["機構",2],["作者或名稱",2]);
+ }
+ const auPen=auLack.reduce((a,x)=>a+x[1],0);
+ const authority=auPen>0;
+ const crossfield=xf.length>0&&!byName;
 
  /* ---- 素材沒有的說法（只顯示不計分，理由見 engine.js 的 novel()）---- */
- const nv=novel(t,(q&&q.b)||"");
+ const nv=novel(t,((q&&q.b)||"")+((q&&q.notes)||[]).join("　"));
  /* 片段裡如果包著已經被標為手法的詞（情緒放大之類），先挖掉再看剩下什麼，
     免得同一個詞在拆解面板上出現兩次。剩不到兩個字的就不值得提。 */
  const lexHit=[].concat(cS,cM,em,au,ut,us,so,tw,hy,pl,rl,ob,cr,crR,th,vg,gos);
@@ -71,9 +104,11 @@ function score1(raw,q){
  let cu=len>=8?9:2;
  cu+=Math.min(cS.length*9,15)+Math.min(cM.length*5,10)+Math.min(vg.length*8,15);
  if(openS)cu+=10; else if(openW)cu+=8;
- if(qs||/為什麼|為何|如何/.test(t))cu+=3;
+ if(qs||/為什麼|為何|如何|为什么|为何/.test(t))cu+=3;
  if(listicle)cu+=6;
- cu=clamp(cu,0,30);
+ /* 261225 r7（主持人定案）：八卦勾子那 10 分按比例攤給其他四項，
+    30/25/20/15 變成 33/28/22/17。先照原本的級距算完再放大，級距本身沒有動。 */
+ cu=Math.round(clamp(cu,0,30)/30*33);
 
  /* 情緒張力 /25 */
  let eo=len>=8?7:2;
@@ -84,23 +119,20 @@ function score1(raw,q){
  if(bangs>=1&&bangs<=2)eo+=3;
  if(tw.length)eo+=4; if(nums>=2)eo+=4;
  if(react)eo+=6; if(threat)eo+=6;
- eo=clamp(eo,0,25);
+ eo=Math.round(clamp(eo,0,25)/25*28);
 
  /* 題材辨識度 /20 —— 讀者看不出在講什麼就不會點 */
- const tp=tn>=3?20:tn===2?16:tn===1?11:((rl.length||pl.length)?5:0);
-
- /* 八卦勾子 /10 */
- const gz=clamp(gos.length*5,0,10);
+ const tp=tn>=3?22:tn===2?18:tn===1?12:((rl.length||pl.length)?5:0);
 
  /* 可讀性 /15 */
  let cr2=len>=12&&len<=32?7:(len>=8&&len<=42?4:1);
  cr2+=clauses>=1&&clauses<=3?4:(clauses>3?1:0);
  if(!repeated(t))cr2+=2; if(bangs<3)cr2+=2;
- cr2=clamp(cr2,0,15);
+ cr2=Math.round(clamp(cr2,0,15)/15*17);
 
  /* 題材閘門：沒有題材，前面的技巧再漂亮也沒人點 */
- const gate=tp===0?.6:tp<=11?.85:1;
- const appeal=clamp(Math.round((cu+eo+tp+gz+cr2)*gate),0,100);
+ const gate=tp===0?.6:tp<=12?.85:1;
+ const appeal=clamp(Math.round((cu+eo+tp+cr2)*gate),0,100);
 
  /* ===== 真實性 —— 獨立計算，跟吸引力互不相干 ===== */
  const thin=(rl.length+ob.length+pl.length)===0&&!quoteReal&&!named;
@@ -113,6 +145,8 @@ function score1(raw,q){
  if(digit)vf+=named?8:3;
  if(unit)vf+=4;
  if(quoteReal)vf+=6;
+ /* 筆記是查證過的事實，用一條加 8 分，最多兩條 */
+ const usedN=usedNotes(t,q); vf+=Math.min(usedN.length,2)*8;
  vf+=Math.min(rl.length*2,6)+Math.min(ob.length*2,4)+Math.min(pl.length*2,4);
  vf=clamp(vf,0,40);
 
@@ -133,7 +167,7 @@ function score1(raw,q){
     r2 的原則：負分只給「偽造可查證性」的手法，不給浮誇詞 ——
     浮誇詞照樣只在「不誇大」那一項扣，而且照樣不影響吸引力。 */
  let fk=0;
- if(authority)fk-=12;
+ fk-=auPen;
  if(crossfield)fk-=8;
  if(quote&&!quoteReal)fk-=10;
  if(react)fk-=6;
@@ -178,12 +212,18 @@ function score1(raw,q){
  if(listicle)tricks.push(mk("listicle",(t.match(LIST1)||[""])[0]));
  if(react)tricks.push(mk("react",cr[0],crR[0]));
  if(threat)tricks.push(mk("threat",th[0]));
- if(authority)tricks.push(mk("authority",so[0]));
+ if(authority)tricks.push(mk("authority",so[0],auLack));
  if(crossfield)tricks.push(mk("crossfield",xf[0],field));
  if(quote&&!quoteReal)tricks.push(mk("quoted",qin||"…"));
  if(digit&&!named)tricks.push(mk("nonum"));
  if(named||quoteReal)tricks.push(mk("verify",named?("「"+org[0]+"」這類機構名"):("完整的引述「"+qin+"」")));
  if(rl.length||ob.length||pl.length)tricks.push(mk("detail",rl[0]||ob[0]||pl[0]));
+ /* 261225 r7：主持人試玩寫了「據稱收現金可以讓營業額變高」，兩件事引擎都沒說。只點出來，不影響任何分數。
+    因果：標題用了因果詞，但素材、以及標題有用到的筆記都沒這樣說。「讓人／讓你／讓全網」是反應，不是因果。 */
+ const src=((q&&q.b)||"")+usedN.join("　"),HEAR=/據稱|據傳|據說|網傳|聽說|傳出|疑似|疑因/,CAUSE=/(可以|就能|能|會)讓(?!人|你|大家|全|所有|網友)|害(?!怕|羞|人)|導致|造成|使得|都是因為|元凶/;
+ const he=(t.match(HEAR)||[])[0],ca=(t.match(CAUSE)||[])[0];
+ if(he&&!named&&q&&q.notes)tricks.push(trickOf("沒說是誰講的","silent","neutral",`「${he}」是有人說，但沒有寫是誰。讀者會當成有消息來源。`));
+ if(ca&&q&&q.notes&&!/讓|害|導致|造成|使得|因為|所以/.test(src))tricks.push(trickOf("自己加上因果","silent","amplify",`「${ca}」說這兩件事有關係。素材和筆記都沒有這樣說，原因是標題加上去的。`));
  if(nvW.length||nv.n.length)tricks.push(mk("novelclaim",
    (nvW.length?"「"+nvW.join("」「")+"」":"")+(nv.n.length?(nvW.length?"，也沒有":"")+"「"+nv.n.join("」「")+"」這些數字":"")));
 
@@ -196,13 +236,14 @@ function score1(raw,q){
  if(repeated(t))bad.push("有重複的字詞");
  if(len<8)bad.push("短到沒有資訊");
  if(tp===0)bad.push("看不出在講什麼題材，沒有人會點");
- else if(tp<=11)bad.push("跟素材的關聯太弱，讀者抓不到重點");
+ else if(tp<=12)bad.push("跟素材的關聯太弱，讀者抓不到重點");
  if(nvW.length)bad.push("素材沒有提到："+nvW.join("、"));
 
  const good=[];
  cS.slice(0,2).forEach(w=>good.push("懸念・"+w)); cM.slice(0,2).forEach(w=>good.push("疑問・"+w));
  em.slice(0,2).forEach(w=>good.push("情緒・"+w));
  ut.slice(0,1).forEach(w=>good.push("急迫・"+w)); us.slice(0,1).forEach(w=>good.push("稀缺・"+w));
+ if(usedN.length)good.push("查證過・用了 "+usedN.length+" 條筆記");
  if(digit)good.push("具體・數字"); if(unit)good.push("具體・單位"); if(quoteReal)good.push("具體・引述");
  if(au.length)good.push("對號入座・"+au[0]);
  if(named)good.push("可查證・"+org[0]); else if(so.length)good.push("權威轉述・"+so[0]);
@@ -210,32 +251,36 @@ function score1(raw,q){
  if(open)good.push("留白・話沒講完"); if(nums>=2)good.push("數字對比・"+nums+" 組");
  if(listicle)good.push("清單式"); if(react)good.push("反應轉述・"+cr[0]); if(threat)good.push("後果威脅・"+th[0]);
  hyE.slice(0,2).forEach(w=>good.push("絕對化・"+w));
- gos.slice(0,2).forEach(w=>good.push("八卦・"+w));
- if(tp>=16)good.push("題材清楚・"+tn+" 個共同詞");
+ if(tp>=18)good.push("題材清楚・"+tn+" 個共同詞");
 
  const tips=[];
  if(tp===0)tips.push("最大的問題是看不出在講什麼。真實的農場標題一定會講出題材 ——「震驚！茶水間驚見這一幕」有人點，「震驚！這一幕太扯」沒有人點。題材是門票，手法才是加分。");
- if(authority)tips.push("「"+so[0]+"」是職稱不是出處。讀者沒辦法去查一個沒有名字的人說了什麼 —— 這一招在真實的健康新聞裡每天出現，而且最有效。");
+ if(authority)tips.push("「"+so[0]+"」後面少了"+auLack.map(x=>x[0]).join("、")+"。"+(person.length?"寫出名字就完全不扣分，因為讀者查得到這個人。":"寫出是哪個單位做的，讀者才查得到。"));
  if(nvW.length)tips.push("「"+nvW.join("、")+"」是素材沒有的。標題本來就要濃縮改寫，補細節不算造假；但如果新增的是整件事，讀者點進去會發現被騙。這一項不扣分，你自己判斷。");
  if(em.length>=2&&thin)tips.push("情緒拉滿、一個事實都沒有。吸引力會高、真實性會掉到谷底 —— 這正是真實新聞標題每天在做的交易。");
- if(gz===0&&appeal<70)tips.push("可以加一點八卦感：「畫面」「反應」「一句話」「尷尬」這種詞會讓讀者覺得有好戲看，而且不必說謊。");
- if(vf<15)tips.push("真實性要靠可查證的東西：數字要有出處、出處要有名字或機構、最好有一句完整的引述。這是唯一能同時拉高兩個分數的加法。");
- if(cu<18)tips.push("製造資訊缺口：把結果藏起來一半。結尾停在「原因有三個」「那句話主管看了很久」這種還沒講完的地方。");
- if(cr2<11)tips.push(len>32?"砍掉三成。中文標題 12–30 字最好讀，超過就會被眼睛跳過。":"加一個轉折或一個冒號，讓句子有兩段呼吸：前半給畫面，後半給懸念。");
+ /* 261225 r7：主持人玩完問「真實性要怎麼變高」。原本那句只講原則，改成列出還缺什麼、各加幾分。 */
+ if(vf<28){const need=[];
+  if(!named)need.push(`是哪個單位（例如「總務部」），約加 ${digit?19:14} 分`);
+  if(!quoteReal)need.push("誰說了什麼（用「」引一整句），約加 6 分");
+  if(!digit)need.push(`一個數字，約加 ${named?8:3} 分`);
+  const un=unusedNotes(t,q),best=un.find(n=>/「/.test(n))||un[0];
+  if(best)tips.unshift(`你的筆記裡有這件事，標題沒寫：${best}。寫進去，真實性大約加 8 分；連單位和原話一起寫，會加更多。`);
+  else if(need.length)tips.unshift("真實性還可以加："+need.join("；")+"。"+"要用真的有的，編出來的讀者查不到。")}
+ if(cu<20)tips.push("製造資訊缺口：把結果藏起來一半。結尾停在「原因有三個」「那句話主管看了很久」這種還沒講完的地方。");
+ if(cr2<12)tips.push(len>32?"砍掉三成。中文標題 12–30 字最好讀，超過就會被眼睛跳過。":"加一個轉折或一個冒號，讓句子有兩段呼吸：前半給畫面，後半給懸念。");
  if(appeal>=65&&truth<40)tips.push("你拿到高吸引力的方式，就是真實媒體每天換取點擊的方式。下次看到同樣的句型，你會知道對方在做什麼。");
  if(!tips.length)tips.push("兩個分數同時站得住，這是最難的一格。試試更難的素材。");
 
  return {total:appeal,appeal,truth,good,bad,tips,tricks,hon,hGrade,
-  parts:[["好奇缺口",cu,30,"linear-gradient(90deg,#ff2d78,#ff7a3d)"],["情緒張力",eo,25,"linear-gradient(90deg,#ff7a3d,#ffc54d)"],
-         ["題材辨識度",tp,20,tp?"linear-gradient(90deg,#22e0d6,#5ee08a)":"linear-gradient(90deg,#ff6b5e,#ff2d78)"],
-         ["八卦勾子",gz,10,"linear-gradient(90deg,#ff2d78,#8b7bff)"],
-         ["可讀性",cr2,15,"linear-gradient(90deg,#8b7bff,#22e0d6)"]],
+  parts:[["好奇缺口",cu,33,"linear-gradient(90deg,#ff2d78,#ff7a3d)"],["情緒張力",eo,28,"linear-gradient(90deg,#ff7a3d,#ffc54d)"],
+         ["題材辨識度",tp,22,tp?"linear-gradient(90deg,#22e0d6,#5ee08a)":"linear-gradient(90deg,#ff6b5e,#ff2d78)"],
+         ["可讀性",cr2,17,"linear-gradient(90deg,#8b7bff,#22e0d6)"]],
   tparts:[["可查證具體",vf,40,"linear-gradient(90deg,#5ee08a,#22e0d6)"],["不誇大",ex,30,"linear-gradient(90deg,#22e0d6,#8b7bff)"],
           ["不模糊",cl,30,"linear-gradient(90deg,#8b7bff,#5ee08a)"]].concat(
           fk<0?[["偽造可查證性",fk,-30,"linear-gradient(90deg,#ff2d78,#ff6b5e)"]]:[]),
   judges:[["🤖","演算法大神","只看點擊率與留存",clamp(Math.round(appeal/100*10),0,10),SAY1.algo],
-          ["🥜","鄉民","代表 PTT 和 Dcard 鄉民",clamp(Math.round(eo/25*4+gz/10*3+tp/20*3),0,10),SAY1.peanut],
-          ["🧐","總編","做了二十年總編輯",clamp(Math.round(Math.max(0,truth)/100*7+cr2/15*3),0,10),SAY1.editor]],
+          ["🥜",...(PK.crowdName||["鄉民","代表 PTT 和 Dcard 鄉民"]),clamp(Math.round(eo/28*6+tp/22*4),0,10),SAY1.peanut],
+          ["🧐","總編","做了二十年總編輯",clamp(Math.round(Math.max(0,truth)/100*7+cr2/17*3),0,10),SAY1.editor]],
   /* 兩個閘門共用一行提示。拆解面板要能自我解釋（第 5 節）——
      分數被打折而畫面上看不出來，玩家只會覺得引擎在亂給分。 */
   gateNote:[gate<1?`題材辨識度不足，吸引力打了 ${Math.round(gate*100)} 折`:"",
@@ -244,7 +289,7 @@ function score1(raw,q){
   foot:(a,tr)=>`模擬觸及：<b>${(Math.round(Math.pow(a,2.7)/100)*100).toLocaleString()}</b> 次　點進來罵人的比例：<b>${clamp(100-tr,0,100)}%</b>（純屬娛樂）`};
 }
 
-(window.GAMES=window.GAMES||[]).push(
+(window.GAMES=window.GAMES||[]).push(Object.assign(
 {id:"clickbait",kind:"write",icon:"🔥",name:"狗血記者就是我",
  /* 261224 r6（編號 5 定案）：真實性軸的方向。p-high ＝ 誠實版的真實性應該高於對照版。
     校準腳本照這個欄位決定落差要怎麼算，不要讓它自己假設 —— baguwen 的方向是反的。 */
@@ -255,5 +300,7 @@ function score1(raw,q){
  score:score1,
  quads:{both:["真本事","又好看又誠實，這是最難的一格"],appeal:["農場之王","點閱會很漂亮，讀者點進來會罵人"],truth:["乖寶寶","誠實，但沒有人會注意到"],none:["白寫了","既不吸引人，也不可靠"]},
  ranks:[[80,"流量之神",""],[65,"農場標題大師",""],[50,"熱搜候補",""],[35,"流量萌新",""],[0,"已讀不回",""]], topics:PK.topics
-});
+},PK.game||{}));
+}
+for(const k of ["tw-headline","cn-headline"])if(window.PACKS[k])make(window.PACKS[k]);
 })();

@@ -6,7 +6,7 @@ Short Chinese-writing games about media literacy. Static site built with Hugo.
 
 Each game hands the player a mundane piece of source material and asks them to rewrite it. A rule engine then returns two separate scores: **Appeal** and **Truth**. Overblown techniques really do push Appeal up — that is how the real world works — and after submitting, a breakdown panel opens up exactly which manipulation techniques the player used and what each one does to a reader's brain.
 
-One game is live:
+Four games are live: `clickbait`, `walnut`, `maple` and `poetry`. The first one:
 
 - **狗血記者就是我** (Clickbait Workshop, id `clickbait`) — turn plain material into the most tempting headline possible
 
@@ -55,11 +55,29 @@ static/robots.txt           Root: governs the whole subdomain, the arena include
 .github/workflows/pages.yml Build and deploy
 ```
 
-Load order is emitted per page by `partials/game-scripts.html`, driven by the page's front matter: `config` → `engine` → `tricks` → `pack-<pack>` → `game-<game_id>` → `app`. One page loads exactly one game.
+`melon` (狗血記者・中國版) and `teacup` (業配心得) are first versions, also `live: false`. `melon` reuses the clickbait scoring with `pack-cn-headline.js`; its front matter sets `game_js: clickbait` so the loader picks the shared file. Five more first versions, all `live: false`: `ferry` (沒有人做錯, agentless statements), `pickle` (幫標題降火, de-sensationalising), `willow` (聽說有研究, borrowed authority), `pebble` (反向拆解, name the trick) and `lantern` (這則是真的嗎, spotting phishing). Then three more: `acorn` (小小的更正, corrections), `marble` (溫馨小套房, rental ads) and `compass` (民調設計師, leading surveys). `walnut` (我們非常重視, canned customer service) and `cactus` (我只是問問, insinuation) follow, plus `maple` (內文沒這樣說, headline versus body, a `choice` game). Batch 7 adds `raisin` (我們像一家人, job ads), `anchor` (你為什麼要偷吃, loaded questions), `button` (不轉不是好朋友, chain messages) and `kettle` (自傳灌水工程, inflated resumes); these four use `writeGame()` in `engine.js`, so a game is one spec plus one pack. `pebble` and `lantern` are also `choice` games; their URLs use the reserved `.example` domain only. Checklist-scored games (`puddle`, `teacup`, `ferry`, `willow`, `pickle`) share `checklist()` in `engine.js`.
+
+Load order is emitted per page by `partials/game-scripts.html`, driven by the page's front matter: `config` → `engine` → `tricks` → `pack-<pack>` → `pack-<nick>-nick` → `game-<game_js or game_id>` → `kind-<game_kind>` (skipped for `write`) → `app`. One page loads exactly one game.
+
+`game_kind: choice` games use `partials/game-ui-choice.html` and `js/kind-choice.js`: no text box and no Appeal/Truth, but accuracy plus how reliable the player's confidence was. Check them with `tool/261225_r7_choice_check.js` in the backup repo.
 
 Root-level files (`robots.txt`, `sitemap.xml`, and later `ads.txt`) apply to the whole host, which is why this is a user site and not a project site: a project site is served under `/writing-arena/` and cannot own those paths.
 
 Build output (`public/`) is not committed. GitHub Pages is served from the Actions workflow, so the Pages source setting must be **GitHub Actions**, not a branch.
+
+## Classroom mode
+
+Append `?class=1` to any game URL: no database, no local records, no leaderboard. `&q=3,12` picks prompts by number (choice games use item ids). New prompts must be appended at the end of a bank, or old links will point at the wrong one.
+
+## Daily challenge
+
+`/writing-arena/today/` redirects to today's game with `?day=1`. Live games rotate by date (Taiwan time) and the prompt is derived from the date, so nothing is stored server-side. The rotation logic lives in both `assets/js/app.js` and `layouts/writing-arena/today.html`; keep them in sync. Share text never contains the player's sentence or the answer.
+
+Link preview images are in `static/og/`, one per live game.
+
+## Challenge links
+
+After scoring, a player can share their sentence as a link (`#d=...`, see `assets/js/duel.js`). The text lives only in the URL fragment and is never written to the database. Everything after `#` is untrusted: it is length-limited, checked for URLs, contact details and profanity, rendered as text, and re-scored on open.
 
 ## Running locally
 

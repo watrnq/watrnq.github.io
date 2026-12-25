@@ -19,7 +19,9 @@
     清單有順序：後面的 pack 可以讀前面的，反過來不行。  */ -}}
 {{- $packs := .Params.pack -}}
 {{- if reflect.IsSlice $packs }}{{ else }}{{ $packs = slice $packs }}{{ end -}}
-<script>window.LIVE={{ if eq .Params.live false }}false{{ else }}true{{ end }};</script>
+{{- /* 261225 r7：今日一題要知道有哪些上線的遊戲，順序和入口頁一樣 */ -}}
+{{- $ids := slice }}{{ with site.GetPage "/writing-arena" }}{{ range (where (where .Pages "Layout" "game") "Params.live" "!=" false).ByWeight }}{{ $ids = $ids | append .Params.game_id }}{{ end }}{{ end -}}
+<script>window.DAYIDS={{ $ids | jsonify | safeJS }};window.LIVE={{ if eq .Params.live false }}false{{ else }}true{{ end }};window.NICK_PACK="{{ .Params.nick | default "tw" }}-nick";</script>
 {{- /*  261224：未上線的頁面不載 Supabase 的 CDN ——
     它永遠不會連線，載了只是多一個第三方請求。
     app.js 的 boot() 本來就會在 !window.supabase 時退回本機模式，
@@ -29,7 +31,19 @@
 {{- end }}
 {{- $files := slice "js/config.js" "js/engine.js" "js/tricks.js" -}}
 {{- range $packs }}{{ $files = $files | append (printf "js/pack-%s.js" .) }}{{ end -}}
-{{- $files = $files | append (printf "js/game-%s.js" $id) "js/app.js" -}}
+{{- /*  261225 r7：暱稱詞庫隨語域走（台灣 tw／中國 cn／英文 en），front matter 的 nick 指定，預設 tw。
+    game_js 指定要載哪一支遊戲檔，預設和 game_id 同名 —— g1-cn 的 id 是 melon，計分沿用 game-clickbait.js。
+    題型介面 kind-<題型>.js 要在 app.js 之前：app.js 一載完就會畫第一題。  */ -}}
+{{- /* 261225 r7：採訪筆記掛在題庫上，要在 pack 之後、遊戲檔之前。front matter 的 notes 指定。 */ -}}
+{{- with .Params.notes }}{{ $files = $files | append (printf "js/notes-%s.js" .) }}{{ end -}}
+{{- $nick := .Params.nick | default "tw" -}}
+{{- $files = $files | append (printf "js/pack-%s-nick.js" $nick) (printf "js/game-%s.js" (.Params.game_js | default $id)) -}}
+{{- $kind := .Params.game_kind | default "write" -}}
+{{- if ne $kind "write" }}{{ $files = $files | append (printf "js/kind-%s.js" $kind) }}{{ end -}}
+{{- $files = $files | append "js/app.js" -}}
+{{- /* 261225 r7：出題給朋友。要在 app.js 之後，它要用 G、S、render。 */ -}}
+{{- if eq $kind "write" }}{{ $files = $files | append "js/duel.js" }}{{ end -}}
+{{- $files = $files | append "js/daily.js" -}}
 {{- range $files }}
   {{- with resources.Get . }}
     {{- $s := . | fingerprint }}
