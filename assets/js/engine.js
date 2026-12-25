@@ -171,3 +171,8 @@ function checklist(items,dodges,gate,floor){
 }
 /* 單一遊戲自己的招（不在手法總表上）用這個，分級照樣由 ep＋mech 導出 */
 const trickOf=(n,ep,mech,e)=>({n,ep,mech,lv:lvOf(ep,mech),e});
+
+/* 261225 r7：選擇題共用的計分（g5、g29、g30）。確定且對 100／確定但錯 0／不確定 50，
+   理由見 kind-choice.js 檔首。 */
+const choiceScore=(q,at,sure)=>{const right=at===q.ans;
+ return {right,cal:sure?(right?100:0):50,quad:sure?(right?"knew":"fooled"):(right?"lucky":"humble")}};

@@ -86,7 +86,7 @@ function paintResult(q){
  const d=G.quads[r.quad];
  $("cHead").textContent=d[0]; $("cHead").style.color=r.right?"var(--ok)":r.sure?"var(--hot)":"var(--gold)";
  $("cSub").textContent=d[1];
- $("cMoved").textContent="被動過的是："+q.m;
+ $("cMoved").textContent=(G.mLabel||"被動過的是")+"："+q.m;
  $("cWhy").textContent=q.why; $("cSrc").textContent="出處："+q.src;
  const st=r.st;
  $("cStat").textContent=st&&st.n>=MIN_N?`全站第一次作答的 ${st.n} 人裡，${Math.round(st.c[q.ans]/st.n*100)}% 選對。`:"";
@@ -121,7 +121,7 @@ function end(){
  $("endS").textContent=`答對 ${right} / ${n} 題　把握度 ${cal}`;
  $("endG").textContent=rk[1]; $("endG").style.color=pct>=80?"var(--gold)":pct>=40?"var(--cy)":"var(--dim)";
  $("endNote").textContent=fooled
-  ?`有 ${fooled} 題你很確定，卻選錯了。那不是不會，是你記得的版本早就被換過。`
+  ?`有 ${fooled} 題你很確定，卻選錯了。${G.noteFooled||"那不是不會，是你記得的版本早就被換過。"}`
   :"這一輪沒有「很確定卻選錯」的題目。你知道自己知道什麼，這比答對更難。";
  $("endBreak").innerHTML=R.map(r=>{const q=G.topics[r.qi];
   return `<div class="lrow"><span class="pos">${r.right?"✓":"✗"}</span><span class="txt">${esc(q.opts[q.ans][0])}<small>${esc(q.q)}</small></span>`+

@@ -21,5 +21,14 @@
     </div>
     {{- end }}
   {{- end }}
+  {{- /*  261225 r7：說明文互相連得到。順序用 weight，頭尾就少一邊。  */ -}}
+  {{- if .Params.trick }}
+    {{- $arts := (where site.RegularPages "Params.trick" true).ByWeight }}
+    <div class="tricklist">
+      {{- with $arts.Prev . }}<a class="tcard" href="{{ .RelPermalink }}"><b>下一篇：{{ .Title }}</b><span>{{ .Description }}</span></a>{{ end }}
+      {{- with $arts.Next . }}<a class="tcard" href="{{ .RelPermalink }}"><b>上一篇：{{ .Title }}</b><span>{{ .Description }}</span></a>{{ end }}
+      <a class="tcard" href="/writing-arena/tricks/"><b>全部手法說明</b></a>
+    </div>
+  {{- end }}
 </section>
 {{ end }}

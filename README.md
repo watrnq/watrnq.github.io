@@ -55,7 +55,7 @@ static/robots.txt           Root: governs the whole subdomain, the arena include
 .github/workflows/pages.yml Build and deploy
 ```
 
-`melon` (狗血記者・中國版) and `teacup` (業配心得) are first versions, also `live: false`. `melon` reuses the clickbait scoring with `pack-cn-headline.js`; its front matter sets `game_js: clickbait` so the loader picks the shared file. Checklist-scored games (`puddle`, `teacup`) share `checklist()` in `engine.js`.
+`melon` (狗血記者・中國版) and `teacup` (業配心得) are first versions, also `live: false`. `melon` reuses the clickbait scoring with `pack-cn-headline.js`; its front matter sets `game_js: clickbait` so the loader picks the shared file. Five more first versions, all `live: false`: `ferry` (沒有人做錯, agentless statements), `pickle` (幫標題降火, de-sensationalising), `willow` (聽說有研究, borrowed authority), `pebble` (反向拆解, name the trick) and `lantern` (這則是真的嗎, spotting phishing). The last two are `choice` games; their URLs use the reserved `.example` domain only. Checklist-scored games (`puddle`, `teacup`, `ferry`, `willow`, `pickle`) share `checklist()` in `engine.js`.
 
 Load order is emitted per page by `partials/game-scripts.html`, driven by the page's front matter: `config` → `engine` → `tricks` → `pack-<pack>` → `pack-<nick>-nick` → `game-<game_js or game_id>` → `kind-<game_kind>` (skipped for `write`) → `app`. One page loads exactly one game.
 
