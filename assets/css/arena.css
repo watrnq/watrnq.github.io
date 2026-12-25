@@ -304,3 +304,10 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .qtitle{padding:14px 16px;border-left:3px solid var(--hot);background:rgba(0,0,0,.35);border-radius:0 10px 10px 0;margin-bottom:18px}
 .qtitle::before{content:"標題";color:var(--hot)}
 .qask{font-size:17px}
+
+/* 261225 r7：採訪筆記 */
+.notes{margin:16px 0 4px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);font-size:15px;line-height:1.7}
+.notes b{font-size:12px;color:var(--cy)}
+.notes ul{margin:6px 0 8px;padding-left:20px}
+.notes li{margin:4px 0;overflow-wrap:anywhere}
+.notes small{font-size:12px;color:var(--dim)}

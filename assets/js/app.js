@@ -123,6 +123,8 @@ function render(){
  /* 261225 r6（g3）：研究的結構化事實。
     這不是裝飾 —— 第二軸是逐項比對這些欄位算出來的，玩家看不到就沒得查核。
     沒有 study 欄位的遊戲整區收起來，所以 g1、g2 的畫面一點都不動。 */
+ /* 261225 r7：筆記。沒有 notes 的遊戲這一區不顯示 */
+ const nt=$("qNotes");if(nt){nt.hidden=!q.notes;nt.innerHTML=q.notes?`<b>${esc(G.notesLabel||"採 訪 筆 記")}</b><ul>${q.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul><small>這些都是查證過的事實。要用哪幾條、要不要寫，你決定。</small>`:""}
  paintStudy(q.study);
  /* 261225 r6（g4）：素材小工具。有些遊戲的素材不是一句話，是一個可以操作的東西
     （g4 的折線圖就是）。遊戲自己提供 G.material = {render(el,q), state()}；

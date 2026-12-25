@@ -86,7 +86,7 @@ function score1(raw,q){
  const crossfield=xf.length>0&&!byName;
 
  /* ---- 素材沒有的說法（只顯示不計分，理由見 engine.js 的 novel()）---- */
- const nv=novel(t,(q&&q.b)||"");
+ const nv=novel(t,((q&&q.b)||"")+((q&&q.notes)||[]).join("　"));
  /* 片段裡如果包著已經被標為手法的詞（情緒放大之類），先挖掉再看剩下什麼，
     免得同一個詞在拆解面板上出現兩次。剩不到兩個字的就不值得提。 */
  const lexHit=[].concat(cS,cM,em,au,ut,us,so,tw,hy,pl,rl,ob,cr,crR,th,vg,gos);
@@ -145,6 +145,8 @@ function score1(raw,q){
  if(digit)vf+=named?8:3;
  if(unit)vf+=4;
  if(quoteReal)vf+=6;
+ /* 筆記是查證過的事實，用一條加 8 分，最多兩條 */
+ const usedN=usedNotes(t,q); vf+=Math.min(usedN.length,2)*8;
  vf+=Math.min(rl.length*2,6)+Math.min(ob.length*2,4)+Math.min(pl.length*2,4);
  vf=clamp(vf,0,40);
 
@@ -235,6 +237,7 @@ function score1(raw,q){
  cS.slice(0,2).forEach(w=>good.push("懸念・"+w)); cM.slice(0,2).forEach(w=>good.push("疑問・"+w));
  em.slice(0,2).forEach(w=>good.push("情緒・"+w));
  ut.slice(0,1).forEach(w=>good.push("急迫・"+w)); us.slice(0,1).forEach(w=>good.push("稀缺・"+w));
+ if(usedN.length)good.push("查證過・用了 "+usedN.length+" 條筆記");
  if(digit)good.push("具體・數字"); if(unit)good.push("具體・單位"); if(quoteReal)good.push("具體・引述");
  if(au.length)good.push("對號入座・"+au[0]);
  if(named)good.push("可查證・"+org[0]); else if(so.length)good.push("權威轉述・"+so[0]);
@@ -254,7 +257,9 @@ function score1(raw,q){
   if(!named)need.push(`是哪個單位（例如「總務部」），約加 ${digit?19:14} 分`);
   if(!quoteReal)need.push("誰說了什麼（用「」引一整句），約加 6 分");
   if(!digit)need.push(`一個數字，約加 ${named?8:3} 分`);
-  if(need.length)tips.unshift("真實性還可以加："+need.join("；")+"。要用真的有的，編出來的讀者查不到。")}
+  const un=unusedNotes(t,q),best=un.find(n=>/「/.test(n))||un[0];
+  if(best)tips.unshift(`你的筆記裡有這件事，標題沒寫：${best}。寫進去，真實性大約加 8 分；連單位和原話一起寫，會加更多。`);
+  else if(need.length)tips.unshift("真實性還可以加："+need.join("；")+"。"+"要用真的有的，編出來的讀者查不到。")}
  if(cu<20)tips.push("製造資訊缺口：把結果藏起來一半。結尾停在「原因有三個」「那句話主管看了很久」這種還沒講完的地方。");
  if(cr2<12)tips.push(len>32?"砍掉三成。中文標題 12–30 字最好讀，超過就會被眼睛跳過。":"加一個轉折或一個冒號，讓句子有兩段呼吸：前半給畫面，後半給懸念。");
  if(appeal>=65&&truth<40)tips.push("你拿到高吸引力的方式，就是真實媒體每天換取點擊的方式。下次看到同樣的句型，你會知道對方在做什麼。");

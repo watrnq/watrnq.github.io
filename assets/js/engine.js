@@ -233,6 +233,17 @@ const CN={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
 const cnNums=t=>(String(t).match(/[一二兩三四五六七八九十]+/g)||[]).map(w=>{
  if(!w.includes("十"))return w.length===1?CN[w]:null; const [a,b]=w.split("十"); return (a?CN[a]:1)*10+(b?CN[b]:0)}).filter(Boolean).map(String);
 
+/* 筆記（261225 r7）：主持人定案「筆記一律當成完全正確的素材」。
+   用到＝作品裡有筆記才有、素材沒有的東西：一個數字，或連續三個字，或兩組不重疊的兩個字。 */
+const noteUsed=(t,n,b)=>{const u=numNorm(t).replace(/[，。、：；！？「」『』!?:;,.]/g,"　"),m=numNorm(n),bb=numNorm(b||"");
+ if((m.match(/\d+(\.\d+)?/g)||[]).some(x=>CH(x)>=2&&!hasNorm(bb,x)&&hasNorm(u,x)))return true;
+ let two=0;for(const run of m.match(/[\u4e00-\u9fff]+/g)||[]){for(let k=0;k<run.length-1;k++){
+  const g3=run.slice(k,k+3),g2=run.slice(k,k+2);
+  if(CH(g3)===3&&!bb.includes(g3)&&u.includes(g3)&&!bb.includes(g3.slice(0,2)))return true;
+  if(!bb.includes(g2)&&!STOP.test(g2)&&u.includes(g2)){two++;k++}}}
+ return two>=2};
+const usedNotes=(t,q)=>((q&&q.notes)||[]).filter(n=>noteUsed(t,n,q.b)),unusedNotes=(t,q)=>((q&&q.notes)||[]).filter(n=>!noteUsed(t,n,q.b));
+
 /* ===================== 寫作題產生器 =====================
    261225 r7 第七批。查核表遊戲長得都一樣，只有規則和文案不同，所以把骨架收在這裡。
    一款遊戲寫一份 spec，writeGame(spec) 會註冊成一般的寫作題（app.js 不用知道差別）：

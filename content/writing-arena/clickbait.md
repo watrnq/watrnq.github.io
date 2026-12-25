@@ -9,6 +9,7 @@ game_id: clickbait
 # RULES 第 2 節講的 kind 是 JS 註冊時帶的那個，兩者不同層，這裡改叫 game_kind。
 game_kind: write
 pack: tw-headline
+notes: tw-headline
 live: true
 icon: 🔥
 tagline: 把平凡素材寫成最吸睛的標題
