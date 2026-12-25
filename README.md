@@ -55,7 +55,7 @@ static/robots.txt           Root: governs the whole subdomain, the arena include
 .github/workflows/pages.yml Build and deploy
 ```
 
-`melon` (狗血記者・中國版) and `teacup` (業配心得) are first versions, also `live: false`. `melon` reuses the clickbait scoring with `pack-cn-headline.js`; its front matter sets `game_js: clickbait` so the loader picks the shared file. Five more first versions, all `live: false`: `ferry` (沒有人做錯, agentless statements), `pickle` (幫標題降火, de-sensationalising), `willow` (聽說有研究, borrowed authority), `pebble` (反向拆解, name the trick) and `lantern` (這則是真的嗎, spotting phishing). The last two are `choice` games; their URLs use the reserved `.example` domain only. Checklist-scored games (`puddle`, `teacup`, `ferry`, `willow`, `pickle`) share `checklist()` in `engine.js`.
+`melon` (狗血記者・中國版) and `teacup` (業配心得) are first versions, also `live: false`. `melon` reuses the clickbait scoring with `pack-cn-headline.js`; its front matter sets `game_js: clickbait` so the loader picks the shared file. Five more first versions, all `live: false`: `ferry` (沒有人做錯, agentless statements), `pickle` (幫標題降火, de-sensationalising), `willow` (聽說有研究, borrowed authority), `pebble` (反向拆解, name the trick) and `lantern` (這則是真的嗎, spotting phishing). Then three more: `acorn` (小小的更正, corrections), `marble` (溫馨小套房, rental ads) and `compass` (民調設計師, leading surveys). `pebble` and `lantern` are `choice` games; their URLs use the reserved `.example` domain only. Checklist-scored games (`puddle`, `teacup`, `ferry`, `willow`, `pickle`) share `checklist()` in `engine.js`.
 
 Load order is emitted per page by `partials/game-scripts.html`, driven by the page's front matter: `config` → `engine` → `tricks` → `pack-<pack>` → `pack-<nick>-nick` → `game-<game_js or game_id>` → `kind-<game_kind>` (skipped for `write`) → `app`. One page loads exactly one game.
 
@@ -64,6 +64,10 @@ Load order is emitted per page by `partials/game-scripts.html`, driven by the pa
 Root-level files (`robots.txt`, `sitemap.xml`, and later `ads.txt`) apply to the whole host, which is why this is a user site and not a project site: a project site is served under `/writing-arena/` and cannot own those paths.
 
 Build output (`public/`) is not committed. GitHub Pages is served from the Actions workflow, so the Pages source setting must be **GitHub Actions**, not a branch.
+
+## Classroom mode
+
+Append `?class=1` to any game URL: no database, no local records, no leaderboard. `&q=3,12` picks prompts by number (choice games use item ids). New prompts must be appended at the end of a bank, or old links will point at the wrong one.
 
 ## Running locally
 

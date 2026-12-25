@@ -199,7 +199,7 @@ function paint(r,q,still){
    `</div><span class="num">${neg?d[1]:d[1]+"/"+d[2]}</span></div>`;
  }).join("");
  /* 261225 r7 第五批：「我有寫」。只有宣告 claim 的查核表遊戲會出現，而且只列拿 0 分的項目。 */
- const cl=r.claims||[], can=G.claim?tp.filter(d=>d[2]>0&&d[1]===0&&G.claim[d[0]]).map(d=>d[0]):[];
+ const cl=r.claims||[], can=G.claim||G.claimAny?tp.filter(d=>d[2]>0&&d[1]===0&&(G.claimAny||G.claim[d[0]])).map(d=>d[0]):[];
  $("tbars").innerHTML+=(can.length?`<div class="claim">引擎只認得一部分講法。你有寫到、它卻沒認出來的，按一下補回來：<br>${can.map(n=>`<button type="button" data-n="${esc(n)}">我有寫「${esc(n)}」</button>`).join("")}</div>`:"")+
   (cl.length?`<div class="claim">你補回了：${cl.map(esc).join("、")}。這只影響你看到的分數，不會上傳。</div>`:"");
  $("trickList").innerHTML=r.tricks.length
@@ -244,9 +244,9 @@ function paint(r,q,still){
 }
 /* 補回一項：整份重算，等第、招式、提示才會一起對上。第一軸不變，所以總分與排行榜都不動。 */
 function claimItem(n){
- const o=S.shown,q=G.topics[S.queue[S.i]]; if(!o||!G.claim||!G.claim[n])return;
- const names=[...new Set([...(o.claims||[]),n])], off=names.flatMap(x=>G.claim[x]);
- const r=withClaim(names,G.claim,()=>G.score(o.text,q));
+ const o=S.shown,q=G.topics[S.queue[S.i]]; if(!o||!(G.claimAny||G.claim&&G.claim[n]))return;
+ const names=[...new Set([...(o.claims||[]),n])], map=G.claim||{}, off=names.flatMap(x=>map[x]||[]);
+ const r=withClaim(names,map,()=>G.score(o.text,q));
  r.text=o.text; r.q=o.q; r.claims=names; r.tricks=r.tricks.filter(k=>!off.includes(k.n));
  r.appeal=o.appeal; r.total=o.total;
  const i=S.results.indexOf(o); if(i>=0)S.results[i]=r; S.shown=r; paint(r,q,true); snap();
