@@ -54,6 +54,10 @@ function itemStat(q){
 let pickAt=null, order=[];
 function paintOpts(q){
  const r=S.shown;
+ /* 261225 r8：答完只留「你選的」和「正解」，另外兩個收起來，解答才不會被推到畫面外 */
+ const rest=r?order.filter(i=>i!==q.ans&&i!==r.pick).length:0;
+ $("opts").classList.toggle("done",!!r); $("opts").classList.remove("all");
+ $("btnRest").hidden=!rest; $("btnRest").textContent=rest===3?"其他三個錯在哪裡":"另外兩個錯在哪裡";
  $("opts").innerHTML=order.map(i=>{
   const o=q.opts[i], cls=r?(i===q.ans?" right":i===r.pick?" wrong":" off"):i===pickAt?" on":"";
   const mark=r?(i===q.ans?"✓ 正解":i===r.pick?"✗ 你選的":""):"";
@@ -94,7 +98,27 @@ function paintResult(q){
  $("cStat").textContent=st&&st.n>=MIN_N?`全站第一次作答的 ${st.n} 人裡，${Math.round(st.c[q.ans]/st.n*100)}% 選對。`:"";
  $("btnNext").textContent=S.i>=S.queue.length-1?"看總成績":"下一題";
  if(window.DAILY)window.DAILY.done(r);
+ paintPoem(q); $("shareMsg").textContent=""; paintShare(r);
  box.classList.add("on");
+}
+/* 原文與白話。o 原文（換行分句，【】是這一題問的地方），p 白話，n 補充。 */
+function paintPoem(q){
+ const el=$("cPoem"),x=q.full; if(!el)return; el.hidden=!x; if(!x)return;
+ const mark=s=>esc(s).replace(/【([^】]*)】/g,"<mark>$1</mark>");
+ el.innerHTML=`<div class="lbl">讀 原 文</div><h3>${esc(x.t)}</h3><div class="po">${x.o.split("\n").map(l=>`<div>${mark(l)}</div>`).join("")}</div>`+
+  `<div class="pp"><b>白話</b>${esc(x.p)}</div>`+(x.n?`<div class="pp"><b>多知道一點</b>${esc(x.n)}</div>`:"");
+}
+/* 分享：今日一題分享成績；平常複製這一題的連結，用教室模式開，朋友看到的就是同一題 */
+function paintShare(r){
+ const b=$("btnShare"), day=window.DAILY&&window.DAILY.on(); if(!b)return;
+ b.textContent=day?"分享成績":"考考朋友";
+ b.onclick=async()=>{
+  if(day){$("shareMsg").textContent=await window.DAILY.share(r);return}
+  const q=G.topics[S.queue[S.i]], url=location.origin+location.pathname+"?q="+q.id;
+  if(navigator.share){try{await navigator.share({title:"寫作擂台："+G.name,text:q.q,url});return}catch(e){if(e&&e.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(url);$("shareMsg").textContent="這一題的連結已複製，裡面沒有答案。"}
+  catch(e){$("shareMsg").innerHTML=`請長按複製這個連結：<textarea readonly>${esc(url)}</textarea>`}
+ };
 }
 function answer(sure){
  if(pickAt==null||S.shown)return;
@@ -105,7 +129,8 @@ function answer(sure){
  S.shown=r; S.results.push(r); S.total+=r.right?1:0;
  $("totalPill").textContent="答對 "+S.results.filter(x=>x.right).length;
  record(q,r); paintOpts(q); paintAct(); paintResult(q); snap();
- $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+ /* 捲到選項，兩個選項加解答剛好一個畫面 */
+ $("opts").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function record(q,r){
  const v=[r.pick,r.sure?1:0], la=loadA();
@@ -158,6 +183,7 @@ $("opts").onclick=e=>{const b=e.target.closest(".opt");if(!b||S.shown)return;
  /* 不重畫整組按鈕：重畫會讓鍵盤焦點掉回頁首 */
  [...$("opts").children].forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)});
  paintAct()};
+$("btnRest").onclick=()=>{$("opts").classList.add("all");$("btnRest").hidden=true};
 $("btnSure").onclick=()=>answer(true); $("btnUnsure").onclick=()=>answer(false);
 
 (window.KINDS=window.KINDS||{}).choice={render,end,stats,board,

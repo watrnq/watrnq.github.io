@@ -9,7 +9,9 @@ game_id: poetry
 # 要和 game-poetry.js 註冊的 kind 一致。
 game_kind: choice
 pack: tw-poetry
-# 36 題。261225 r7 主持人同意公開。答對率與誘答項上線後才量得到。
+# 原文與白話（261225 r8）
+notes: tw-poetry
+# 60 題（r7 36 題、r8 加 24 題）。261225 r7 主持人同意公開。答對率與誘答項上線後才量得到。
 live: true
 icon: 📜
 tagline: 這句話被動過哪裡？字，還是署名

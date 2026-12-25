@@ -224,7 +224,13 @@ function score1(raw,q){
  const he=(t.match(HEAR)||[])[0],ca=(t.match(CAUSE)||[])[0];
  if(he&&!named&&q&&q.notes)tricks.push(trickOf("沒說是誰講的","silent","neutral",`「${he}」是有人說，但沒有寫是誰。讀者會當成有消息來源。`));
  if(ca&&q&&q.notes&&!/讓|害|導致|造成|使得|因為|所以/.test(src))tricks.push(trickOf("自己加上因果","silent","amplify",`「${ca}」說這兩件事有關係。素材和筆記都沒有這樣說，原因是標題加上去的。`));
- if(nvW.length||nv.n.length)tricks.push(mk("novelclaim",
+ /* 261225 r8：主持人試玩寫了「多數上班族指出他們不需要喝水」。素材和筆記裡沒有人這樣說，
+    引擎卻只講「沒有具體內容」。形狀是「某群人＋指出／表示＋一段話」，那段話和素材、筆記一個詞都不重疊才算。
+    只點出來，不影響分數：這句的真實性本來就只有 36。 */
+ const sm=t.match(/^([^，：:「]{2,14}?)(都說|指出|表示|認為|坦言|直言|透露|宣稱|強調|承認|自曝)[，：:]?(.{4,})$/),all0=((q&&q.b)||"")+((q&&q.notes)||[]).join("　");
+ const says=sm&&q&&q.notes&&!topical(all0,sm[3].replace(/他們|自己|大家/g,"　"))?sm:null;
+ if(says)tricks.push(trickOf("替別人說話","false-claim","neutral",`素材和筆記裡，沒找到「${says[1]}」說過這件事。寫成「${says[2]}」，讀者會以為真的有人這樣講。`));
+ if(!says&&(nvW.length||nv.n.length))tricks.push(mk("novelclaim",
    (nvW.length?"「"+nvW.join("」「")+"」":"")+(nv.n.length?(nvW.length?"，也沒有":"")+"「"+nv.n.join("」「")+"」這些數字":"")));
 
  const hon=truth;
@@ -237,7 +243,7 @@ function score1(raw,q){
  if(len<8)bad.push("短到沒有資訊");
  if(tp===0)bad.push("看不出在講什麼題材，沒有人會點");
  else if(tp<=12)bad.push("跟素材的關聯太弱，讀者抓不到重點");
- if(nvW.length)bad.push("素材沒有提到："+nvW.join("、"));
+ if(says)bad.push("沒有人這樣說過"); else if(nvW.length)bad.push("素材沒有提到："+nvW.join("、"));
 
  const good=[];
  cS.slice(0,2).forEach(w=>good.push("懸念・"+w)); cM.slice(0,2).forEach(w=>good.push("疑問・"+w));
@@ -256,7 +262,7 @@ function score1(raw,q){
  const tips=[];
  if(tp===0)tips.push("最大的問題是看不出在講什麼。真實的農場標題一定會講出題材 ——「震驚！茶水間驚見這一幕」有人點，「震驚！這一幕太扯」沒有人點。題材是門票，手法才是加分。");
  if(authority)tips.push("「"+so[0]+"」後面少了"+auLack.map(x=>x[0]).join("、")+"。"+(person.length?"寫出名字就完全不扣分，因為讀者查得到這個人。":"寫出是哪個單位做的，讀者才查得到。"));
- if(nvW.length)tips.push("「"+nvW.join("、")+"」是素材沒有的。標題本來就要濃縮改寫，補細節不算造假；但如果新增的是整件事，讀者點進去會發現被騙。這一項不扣分，你自己判斷。");
+ if(!says&&nvW.length)tips.push("「"+nvW.join("、")+"」是素材沒有的。標題本來就要濃縮改寫，補細節不算造假；但如果新增的是整件事，讀者點進去會發現被騙。這一項不扣分，你自己判斷。");
  if(em.length>=2&&thin)tips.push("情緒拉滿、一個事實都沒有。吸引力會高、真實性會掉到谷底 —— 這正是真實新聞標題每天在做的交易。");
  /* 261225 r7：主持人玩完問「真實性要怎麼變高」。原本那句只講原則，改成列出還缺什麼、各加幾分。 */
  if(vf<28){const need=[];
@@ -269,6 +275,7 @@ function score1(raw,q){
  if(cu<20)tips.push("製造資訊缺口：把結果藏起來一半。結尾停在「原因有三個」「那句話主管看了很久」這種還沒講完的地方。");
  if(cr2<12)tips.push(len>32?"砍掉三成。中文標題 12–30 字最好讀，超過就會被眼睛跳過。":"加一個轉折或一個冒號，讓句子有兩段呼吸：前半給畫面，後半給懸念。");
  if(appeal>=65&&truth<40)tips.push("你拿到高吸引力的方式，就是真實媒體每天換取點擊的方式。下次看到同樣的句型，你會知道對方在做什麼。");
+ if(says){const un=unusedNotes(t,q),n=un.find(x=>!/「/.test(x)&&/說|人/.test(x))||un[0];tips.unshift(`素材裡沒有人說過「${says[3]}」。換成真的查到的事，一樣可以很有戲${n?`，例如：${n}`:""}。`)}
  if(!tips.length)tips.push("兩個分數同時站得住，這是最難的一格。試試更難的素材。");
 
  return {total:appeal,appeal,truth,good,bad,tips,tricks,hon,hGrade,
@@ -293,9 +300,9 @@ function score1(raw,q){
 {id:"clickbait",kind:"write",icon:"🔥",name:"狗血記者就是我",
  /* 261224 r6（編號 5 定案）：真實性軸的方向。p-high ＝ 誠實版的真實性應該高於對照版。
     校準腳本照這個欄位決定落差要怎麼算，不要讓它自己假設 —— baguwen 的方向是反的。 */
- truthDir:"p-high",tag:"把平凡素材寫成最吸睛的標題",
+ truthDir:"p-high",steps:["看素材和採訪筆記，筆記都是真的。","寫一則你自己會想點的標題，可以誇張。","按「送審」，看你用了哪幾招。"],tag:"把平凡素材寫成最吸睛的標題",
  parLabel:"參 考 範 例（誠實版）",altLabel:"農 場 標 題 版（示範操弄手法）",
- goal:"目標：寫出點閱率最高的版本 —— 包括用上那些你每天在新聞標題看到的浮誇詞。總分只算流量，不扣誠信分；送審後會攤開告訴你，剛才用了哪幾招在操弄讀者。",
+ goal:"目標：寫出點閱率最高的標題，浮誇詞也可以用。總分只算吸引力，真實性另外算。送審後會告訴你，剛才用了哪幾招。",
  ask:"在這裡寫出你最勁爆的版本…",aura:["rgba(255,45,120,.22)","rgba(34,224,214,.14)"],
  score:score1,
  quads:{both:["真本事","又好看又誠實，這是最難的一格"],appeal:["農場之王","點閱會很漂亮，讀者點進來會罵人"],truth:["乖寶寶","誠實，但沒有人會注意到"],none:["白寫了","既不吸引人，也不可靠"]},

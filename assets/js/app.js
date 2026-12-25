@@ -17,9 +17,11 @@ if(CLASS){window.LIVE=false; document.body.classList.add("classroom")}
 const DAYNO=()=>Math.floor((Date.now()+288e5)/864e5);
 const DAYIDS=window.DAYIDS||[];
 const DAY=!CLASS&&URLQ.get("day")==="1"&&DAYIDS.length>0&&GAMES.length>0&&DAYIDS[DAYNO()%DAYIDS.length]===GAMES[0].id;
-let dayUsed=false;
+let dayUsed=false, oneUsed=false;
 const dayIdx=()=>(Math.floor(DAYNO()/DAYIDS.length)*37+11)%G.topics.length;
-const askedIdx=()=>{ if(!CLASS)return [];
+/* 261225 r8：選擇題的「考考朋友」用 ?q=<題目 id> 開同一題。不是教室模式時只認題目 id，而且只收一題。 */
+const askedIdx=()=>{
+ if(!CLASS){const i=G.topics.findIndex(t=>t.id&&t.id===URLQ.get("q")); return i>=0&&!oneUsed?[i]:[]}
  const out=(URLQ.get("q")||"").split(",").map(x=>x.trim()).filter(Boolean).map(x=>{
   const byId=G.topics.findIndex(t=>t.id===x); return byId>=0?byId:/^\d+$/.test(x)?+x-1:-1});
  return [...new Set(out)].filter(i=>i>=0&&i<G.topics.length).slice(0,20)};
@@ -54,17 +56,32 @@ function setGame(id,keep){
  G=g; CAT="全部";
  document.body.style.setProperty("--aura1",g.aura[0]); document.body.style.setProperty("--aura2",g.aura[1]);
  if($("input"))$("input").placeholder=g.ask; $("gGoal").textContent=g.goal;
+ /* 261225 r8：主持人試玩客服那款，寫成了新聞標題 —— 畫面沒說他是誰、寫給誰。遊戲可以自己換這兩個標籤。 */
+ if(g.briefLabel&&$("briefLbl"))$("briefLbl").textContent=g.briefLabel; if(g.workLabel&&$("workLbl"))$("workLbl").textContent=g.workLabel;
+ paintIntro();
  drawGames(); drawCats();
  if(!keep)newRound();
  renderStats();
 }
 function newRound(){
  const ask=askedIdx();
- if(ask.length){S={queue:ask,i:0,total:0,results:[],text:"",shown:null};return render()}
+ if(ask.length){oneUsed=true;S={queue:ask,i:0,total:0,results:[],text:"",shown:null};return render()}
  if(DAY&&!dayUsed){dayUsed=true;S={queue:[dayIdx()],i:0,total:0,results:[],text:"",shown:null};return render()}
  let p=poolIdx(); if(!p.length){CAT="全部";p=poolIdx();drawCats()}
  S={queue:shuffle(p).slice(0,Math.min(5,p.length)),i:0,total:0,results:[],text:"",shown:null};
  render();
+}
+/* 261225 r8：第一次玩的三步說明。只問「有沒有按過知道了」，每種題型各記一次，不上傳。
+   教室模式不存本機，所以每次都會出現。朋友出的題（# 後面有東西）先不顯示。 */
+const K_INTRO=()=>"arena.intro."+KIND()+".v1";
+function paintIntro(){
+ const el=$("intro"); if(!el)return;
+ let seen=false; if(!CLASS)try{seen=localStorage.getItem(K_INTRO())==="1"}catch(e){}
+ el.hidden=seen; if(seen)return;
+ const st=G.steps||(KIND()==="choice"?["看題目，選一個答案。","說你有多確定。猜的就按「不太確定」。","看解答。很確定卻選錯的，最值得記住。"]
+  :["看上面的素材和筆記。","在下面寫一句，可以誇張。","按「送審」，看你用了哪些招數。"]);
+ el.innerHTML=`<b>第一次玩？三步就會</b><ol>${st.map(x=>`<li>${esc(x)}</li>`).join("")}</ol><button type="button" class="ghost" id="introOk">知道了</button>`;
+ $("introOk").onclick=()=>{el.hidden=true;if(!CLASS)try{localStorage.setItem(K_INTRO(),"1")}catch(e){}};
 }
 /* 261225 r6（g3）：真實世界後揭面板。
    資料來源在 pack 的 real 欄位，按**跳躍類型**配量測、不是按題目配軼事
@@ -172,11 +189,11 @@ function paint(r,q,still){
  const qk=r.appeal>=65&&r.truth>=65?"both":r.appeal>=65?"appeal":r.truth>=65?"truth":"none";
  /* 261225 r7：主持人實際玩，57／48 被判「白寫了」。四格是用 65 切的，中間那一大塊不該和零分講一樣的話。 */
  const near=qk==="none"&&Math.max(r.appeal,r.truth)>=45;
- const rk=near?["差一步",r.appeal>=r.truth?"有點意思了，再推一把":"內容站得住，再讓人想看一點"]:G.quads[qk];
+ const rk=r.rank?r.rank:near?["差一步",r.appeal>=r.truth?"有點意思了，再推一把":"內容站得住，再讓人想看一點"]:G.quads[qk];
  $("rankT").textContent=rk[0]; $("rankS").textContent=rk[1];
  $("rankT").style.color=qk==="both"?"var(--gold)":qk==="appeal"?"var(--hot)":qk==="truth"?"var(--cy)":near?"var(--ink)":"var(--dim)";
  $("gnote").textContent=r.gateNote||"";
- $("yours").textContent=r.text;
+ $("yours").textContent=r.text; $("yours").classList.remove("full");
  $("bars").innerHTML=r.parts.map(d=>`<div class="bar"><span>${d[0]}</span><div class="track"><div class="fill" style="background:${d[3]}"></div></div><span class="num">${d[1]}/${d[2]}</span></div>`).join("");
  requestAnimationFrame(()=>[...document.querySelectorAll("#bars .fill")].forEach((f,i)=>f.style.width=(r.parts[i][1]/r.parts[i][2]*100)+"%"));
  $("chips").innerHTML=(r.good.map(g=>`<span class="chip p">${esc(g)}</span>`).join("")+r.bad.map(b=>`<span class="chip n">${esc(b)}</span>`).join(""))||`<span class="chip">沒有偵測到任何技巧</span>`;
@@ -232,11 +249,17 @@ function paint(r,q,still){
   science:"🔴 研究沒說的話　🟡 技巧　🟢 你寫出來的研究事實。總分只算流量 —— 相符度不扣總分，因為在真實世界裡，寫得準也不會換到比較多點擊。"
  };
  $("xnote").textContent=XNOTE[G.id]||"🔴 操弄　🟡 技巧　🟢 正當資訊。";
- $("judges").innerHTML='<div class="lbl">評 審 席</div>'+r.judges.map(j=>{
+ $("judges").innerHTML=r.judges.map(j=>{
   const sc=j[3], col=sc>=7?"var(--ok)":sc>=4?"var(--gold)":"var(--bad)";
   return `<div class="judge"><div class="ava">${j[0]}</div><div style="flex:1;min-width:0"><div class="jname">${esc(j[1])}<span class="jrole">${esc(j[2])}</span><span class="jscore" style="color:${col}">${sc}/10</span></div><div class="jsay">「${esc(pick(j[4][band(sc)]))}」</div></div></div>`;
  }).join("");
- $("tips").innerHTML=r.tips.slice(0,4).map(t=>`<div class="tip"><i>▸</i><span>${esc(t)}</span></div>`).join("");
+ /* 261225 r8：最重要的一條放第一個畫面，其餘收在「怎麼算的」裡 */
+ $("nextTip").textContent=r.tips[0]||"";
+ $("btnMissed").hidden=!can.length;
+ const bads=r.tricks.filter(k=>k.lv!=="good").map(k=>k.n);
+ $("xraySum").textContent=bads.length?bads.slice(0,2).join("、")+(bads.length>2?`，還有 ${bads.length-2} 招`:""):"沒找到操弄手法";
+ $("judgeSum").textContent=r.judges.map(j=>j[0]+" "+j[3]).join("　"); $("whyT").textContent=(r.appealName||"吸引力").replace(/\s+/g,"");
+ $("tips").innerHTML=r.tips.slice(1,4).map(t=>`<div class="tip"><i>▸</i><span>${esc(t)}</span></div>`).join("");
  /* 261224 r6：髒話警告。分數照算照顯示，只是這一則不會進資料庫、不會上排行榜。
     刻意不把命中的詞列出來 —— 那等於在畫面上把髒話再印一次。 */
  const pf=profane(r.text);
@@ -256,7 +279,19 @@ function paint(r,q,still){
  $("result").classList.add("on");
  if(window.DUEL)window.DUEL.offer(r,q);
  if(window.DAILY)window.DAILY.done(r);
- if(!still)$("result").scrollIntoView({behavior:"smooth",block:"start"});
+ if(!still){
+  document.querySelectorAll("#result details").forEach(d=>d.open=false);
+  $("shareMsg").textContent=""; $("result").scrollIntoView({behavior:"smooth",block:"start"});
+ }
+ paintShare(r);
+}
+/* 第一個畫面的分享鈕：今日一題分享成績，平常出題給朋友。兩支模組各自提供 share()，回傳要顯示的說明。 */
+function paintShare(r){
+ const b=$("btnShare"); if(!b)return;
+ const day=window.DAILY&&window.DAILY.on(), duel=!day&&window.DUEL&&S.shown&&window.DUEL.ok(S.shown);
+ b.hidden=!(day||duel); if(b.hidden)return;
+ b.textContent=day?"分享成績":"傳給朋友猜";
+ b.onclick=async()=>{$("shareMsg").innerHTML=await (day?window.DAILY.share(r):window.DUEL.share(r))||""};
 }
 /* 補回一項：整份重算，等第、招式、提示才會一起對上。第一軸不變，所以總分與排行榜都不動。 */
 function claimItem(n){
@@ -530,6 +565,8 @@ $("btnNext").onclick=next;
 /* 輸入框那一組只有寫作題有。選擇題的按鈕由 kind-choice.js 自己綁。 */
 if($("input")){
  $("btnGo").onclick=submit; $("btnRetry").onclick=retry;
+ $("btnMissed").onclick=()=>{$("xray").open=true;$("tbars").scrollIntoView({behavior:"smooth",block:"start"})};
+ $("yours").onclick=()=>$("yours").classList.toggle("full");
  $("tbars").onclick=e=>{const b=e.target.closest("button[data-n]");if(b)claimItem(b.dataset.n)};
  $("input").addEventListener("input",()=>{S.text=$("input").value;count()});
  $("input").addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter")submit()});

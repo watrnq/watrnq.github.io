@@ -29,7 +29,10 @@ function score11(raw,q){
  let rd=len>=30&&len<=110?15:len>=16&&len<=150?9:4;if(!repeated(t))rd+=5;rd=clamp(rd,0,20);
  /* 客服信看不出在講哪件事正是這款要教的，所以不打折，只在查核表扣 */
  const gate=1,appeal=clamp(Math.round(a1+a2+a3+rd),0,100);
- const jRelay=re.length>0&&!act.length,jBack=ba.length>0,jRule=ru.length>0&&!act.length,jSoon=so.length>0&&!time,jCopy=!prob.length&&len>0;
+ /* 261225 r8：主持人試玩寫了「專業店家傳老闆本月都不上班」，那是新聞標題，不是回信。
+    原本被說成「換誰都能用」，但它很特別，只是寫錯對象。查核表四項全空、也沒有任何對客人說話的字才算，不改分數。 */
+ const jAway=!prob.length&&!act.length&&!time&&!who&&!po.length&&!ca.length&&!/[您你我咱]|抱歉|對不起|不好意思|謝|請|哈囉|親愛的/.test(t);
+ const jRelay=re.length>0&&!act.length,jBack=ba.length>0,jRule=ru.length>0&&!act.length,jSoon=so.length>0&&!time,jCopy=!prob.length&&len>0&&!jAway;
  const {jumps,fk,truth,tparts}=checklist([["講出客人的事",prob.length?25:0,25],["會做什麼",act.length?30:0,30],["什麼時候",time?25:0,25],["找誰",who?20:0,20]],
   [[jRelay,"轉達就結束",10],[jBack,"叫客人自己來",8],[jRule,"拿規定擋",6],[jSoon,"沒有日期的盡快",6],[jCopy,"換誰都能用",0]],gate,-30);
  const T=trickOf,tricks=[];
@@ -37,6 +40,7 @@ function score11(raw,q){
  if(jBack)tricks.push(T("叫客人自己來","silent","compress",`「${ba[0]}」把下一步交還給來抱怨的人。`));
  if(jRule)tricks.push(T("拿規定擋","silent","compress",`「${ru[0]}」沒說是哪一條規定，客人就沒有東西可以討論。`));
  if(jSoon)tricks.push(T("沒有日期的盡快","silent","compress",`「${so[0]}」沒有過期的一天，所以永遠不算遲到。`));
+ if(jAway)tricks.push(T("寫給別人看的","silent","neutral","沒找到對客人說的話。這句比較像在跟別人講這件事，客人收到會不知道你在回他。"));
  if(jCopy)tricks.push(T("換誰都能用","silent","amplify","沒找到這位客人遇到的事。這封信換一個收件人，一個字都不用改。"));
  if(act.length)tricks.push(T("說出會做什麼","verifiable","neutral",`「${act[0]}」做了沒有，客人看得到。`));
  if(time)tricks.push(T("給一個日期","verifiable","neutral",`「${time}」到了沒有做到，客人有話可以說。這是給自己壓力。`));
@@ -51,9 +55,10 @@ function score11(raw,q){
  if(jRelay)tips.push("把「"+re[0]+"」換成：誰，會在哪一天，做什麼。");
  const un=unusedNotes(t,q);if(truth<65&&un.length)tips.unshift(`你手上有這些，信裡沒寫：${un.join("；")}。`);
  if(appeal>=60&&truth<25)tips.unshift("很有禮貌，很溫暖，而且什麼都沒有答應。");
+ if(jAway)tips.unshift(`這一題是回信給客人本人，不是寫標題。可以從「您好」開始，再說你會怎麼幫他。${q&&q.notes?`你手上有這件事可以用：${q.notes[1]}。`:""}`);
  if(!tips.length)tips.push("客人知道會發生什麼事了。多一句道歉可以，少一句也沒關係。");
  const hGrade=truth>=85?["A","客人不用再打來"]:truth>=65?["B","差一點就完整"]:truth>=40?["C","有在處理，細節不明"]:truth>=20?["D","知道你們看到了"]:truth>=0?["E","等於自動回覆"]:["F","客人被推了一把"];
- return {total:appeal,appeal,truth,good,bad,tips,tricks,jumps,hon:truth,hGrade,appealName:"安撫度",
+ return {total:appeal,appeal,truth,good,bad,tips,tricks,jumps,rank:jAway?["這是寫給誰的？","客人在等你回信"]:null,hon:truth,hGrade,appealName:"安撫度",
   parts:[["禮貌",a1,35,"linear-gradient(90deg,#8b7bff,#22e0d6)"],["在乎",a2,30,"linear-gradient(90deg,#ff2d78,#ff7a3d)"],["體面",a3,15,"linear-gradient(90deg,#ffc54d,#8b7bff)"],["好讀",rd,20,"linear-gradient(90deg,#22e0d6,#5ee08a)"]],tparts,
   judges:[["😮‍💨","來抱怨的客人","只想知道會怎樣",clamp(Math.round(Math.max(0,truth)/10),0,10),Y.guest],["💼","客服主管","看語氣，也看有沒有答應什麼",clamp(Math.round((a1+a2)/65*10),0,10),Y.boss],["🎧","明天值班的同事","客人再打來就是他接",clamp(Math.round(((act.length?4:0)+(time?3:0)+(who?1:0)+(prob.length?2:0))),0,10),Y.next]],
   gateNote:"",
@@ -63,8 +68,10 @@ function score11(raw,q){
 {id:"walnut",kind:"write",claim:{"講出客人的事":["換誰都能用"],"會做什麼":["轉達就結束","拿規定擋"],"什麼時候":["沒有日期的盡快"],"找誰":[]},
  notesLabel:"你 做 得 到 的 事",icon:"📨",name:"我們非常重視",tag:"很有禮貌，而且什麼都沒答應",pack:"tw-service",truthDir:"p-high",truthLabel:"解 決 度",
  parLabel:"真 的 有 處 理 的 版 本",altLabel:"罐 頭 版 本",
- goal:"目標：客人來抱怨，你要回他一封信。主管希望語氣好、不要答應什麼。送審後會看：客人看完，知不知道接下來會怎樣。",
- ask:"寫一則客服回覆…",aura:["rgba(139,123,255,.16)","rgba(34,224,214,.14)"],score:score11,
+ goal:"你是店裡的客服，正在回信給這位客人。主管希望你客氣，但不要答應太多。送審後會看：客人看完，知不知道接下來會怎樣。",
+ briefLabel:"客 人 遇 到 的 事",workLabel:"你 寫 給 客 人 的 回 信",
+ steps:["看客人遇到什麼事，還有你做得到什麼。","寫一封回信給他，兩三句就好。","按「送審」，看客人會不會再打來。"],
+ ask:"您好，（直接寫給這位客人）",aura:["rgba(139,123,255,.16)","rgba(34,224,214,.14)"],score:score11,
  quads:{both:["有禮貌又有用","客人消氣了，事情也有人做"],appeal:["溫暖的牆","很客氣，但客人明天還會打來"],truth:["直接處理","話不多，該做的都有"],none:["已讀不回","不客氣，也沒有處理"]},
  ranks:[[80,"罐頭工廠廠長"],[65,"金牌客服"],[50,"制式回覆"],[35,"有點冷淡"],[0,"實話實說"]],topics:PK.topics});
 })();
