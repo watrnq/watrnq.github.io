@@ -296,3 +296,11 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .duel .dnote,.duelbox .dnote{font-size:13px;line-height:1.7;color:var(--dim);margin:10px 0 0}
 .duelbox p{font-size:15px;line-height:1.7;margin:0 0 12px}
 .duelbox textarea{width:100%;min-height:64px;margin-top:10px;font-size:12px;word-break:break-all}
+
+/* 261225 r7 第八批：內文與標題對照題 */
+.qbody,.qtitle,.qask{display:block}
+.qbody{font-size:16px;font-weight:400;line-height:1.85;color:var(--ink);letter-spacing:0;margin-bottom:16px}
+.qbody::before,.qtitle::before{content:"內文";display:block;font-size:12px;font-weight:700;color:var(--cy);margin-bottom:4px}
+.qtitle{padding:14px 16px;border-left:3px solid var(--hot);background:rgba(0,0,0,.35);border-radius:0 10px 10px 0;margin-bottom:18px}
+.qtitle::before{content:"標題";color:var(--hot)}
+.qask{font-size:17px}

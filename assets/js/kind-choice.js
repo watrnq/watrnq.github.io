@@ -71,7 +71,9 @@ function paintAct(){
 }
 function render(q){
  if(!q)return;
- $("qBrief").textContent=q.q; $("qCat").textContent=q.c; $("qFormat").textContent=q.f;
+ /* 261225 r7 第八批：有內文的題目（g32）把內文、標題、問題分開畫，不然整段都是粗體 */
+ if(q.body)$("qBrief").innerHTML=`<span class="qbody">${esc(q.body)}</span>${q.title?`<span class="qtitle">${esc(q.title)}</span>`:""}<span class="qask">${q.title?"標題做了什麼？":esc(q.q)}</span>`;
+ else $("qBrief").textContent=q.q; $("qCat").textContent=q.c; $("qFormat").textContent=q.f;
  $("qDiff").textContent="難度 "+"★".repeat(q.d)+"☆".repeat(3-q.d);
  $("progPill").textContent=`第 ${S.i+1} / ${S.queue.length} 題`;
  $("totalPill").textContent="答對 "+S.results.filter(r=>r.right).length;

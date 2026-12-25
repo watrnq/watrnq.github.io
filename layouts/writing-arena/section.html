@@ -25,7 +25,7 @@
 {{- $soon := where (where .Pages "Layout" "game") "Params.live" false }}
 {{- with $soon }}
 <p class="foot" style="text-align:left;margin:4px 0 0">
-  重做中，暫不列入：{{ range $i, $p := . }}{{ if $i }}、{{ end }}{{ $p.Title }}{{ end }}。
+  還有 {{ len . }} 款準備中。
 </p>
 {{- end }}
 {{ end }}
