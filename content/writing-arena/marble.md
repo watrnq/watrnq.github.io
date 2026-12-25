@@ -8,7 +8,7 @@ read: trick-rental
 game_id: marble
 game_kind: write
 pack: tw-rental
-# 30 題。261225 r8 主持人說可以提前，排進第二波。裡面的租屋規定 261225 查過，改版時要重查。
+# 80 題。261225 r8 主持人說可以提前，排進第二波。裡面的租屋規定 261225 查過，改版時要重查。
 live: true
 icon: 🏠
 tagline: 房東很親切，出入單純，秒租。換你寫一則
