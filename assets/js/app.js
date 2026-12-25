@@ -185,7 +185,7 @@ function paint(r,q){
  const XNOTE={
   clickbait:"🔴 操弄　🟡 技巧　🟢 正當資訊。上面的總分只算流量表現，誠信度不扣分 —— 因為在真實世界裡，它也不扣分。這就是為什麼你每天看到的標題長這樣。",
   baguwen:"🔴 讓資訊消失的手法　🟡 修飾　🟢 還留著的資訊。這些句型每天出現在公告、財報和新聞稿裡，看懂了就能一眼認出對方在閃避什麼。",
-  puddle:"🔴 閃躲　🟡 姿態　🟢 真的有講到的事。總分只算平息度 —— 因為很多時候，不必承認任何事，大家也會消氣。查核表只看你有沒有寫，看不出你會不會做到。",
+  puddle:"🔴 閃躲　🟡 姿態　🟢 真的有講到的事。總分只算平息度，因為語氣誠懇和真的認錯是兩件事。查核表只看你有沒有寫，看不出你會不會做到。",
   science:"🔴 研究沒說的話　🟡 技巧　🟢 你寫出來的研究事實。總分只算流量 —— 相符度不扣總分，因為在真實世界裡，寫得準也不會換到比較多點擊。"
  };
  $("xnote").textContent=XNOTE[G.id]||"🔴 操弄　🟡 技巧　🟢 正當資訊。";
@@ -285,7 +285,10 @@ const SUPA_URL=_CFG.SUPA_URL||"";
 const SUPA_KEY=_CFG.SUPA_KEY||"";
 let SB=null;
 
-(async function boot(){
+/* 261225 r7：不可以改回「宣告完立刻執行」。它會用到檔案後面才宣告的 let
+   （connecting／loaded／chain），太早跑就丟 ReferenceError，整個站停在本機模式 ——
+   語法檢查與單元測試都看不出來，要開瀏覽器才知道。呼叫在檔案最後一行。 */
+async function boot(){
  try{NICK=localStorage.getItem(K_NICK)||"";ANON=localStorage.getItem(K_ANON)==="1"}catch(e){}
  $("optNick").value=NICK; $("optAnon").checked=ANON; paintNickNote();
  /* 261224：未上線的遊戲（front matter 的 live: false）不連線、不寫統計。
@@ -302,7 +305,7 @@ let SB=null;
  /* 每 30 秒：連著就拉資料順便補傳，沒連上就再試一次連線 */
  setInterval(()=>DB?pull().then(flush):connect(),30000);
  addEventListener("online",()=>DB?flush():connect());
-})();
+}
 
 /* 261225 r7：把連線從 boot 拆出來，斷線之後才有辦法重試（r1 就記著的待處理）。
    原本開頁那一刻連不上，整個分頁的分數就都只留在本機，網路恢復也不會再連。 */
@@ -533,3 +536,4 @@ function start(d){
  snap();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(null);
+boot();

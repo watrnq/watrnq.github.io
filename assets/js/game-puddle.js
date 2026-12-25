@@ -92,7 +92,7 @@ function score8(raw,q){
  if(!c2)tips.push("寫出誰受影響、有多少人。當事人要先確定你在說他。");
  if(jBlame)tips.push("可以說廠商出了什麼錯，但先講自己漏了哪一步。");
  if(!c6)tips.push("加上時間或窗口。沒有期限的補救，讀的人只能等。");
- if(appeal>=65&&truth<40)tips.unshift("這篇發出去很可能沒事，因為讀起來很誠懇。但它一件事都沒承認。");
+ if(appeal>=65&&truth<40)tips.unshift("這篇讀起來很誠懇，但它一件事都沒承認。");
  if(!tips.length)tips.push("該講的都講了。試著再寫短一點，看哪一句拿掉之後就不算道歉。");
 
  const hGrade=truth>=85?["A","該講的都講了"]:truth>=65?["B","有認，漏了一兩項"]:truth>=45?["C","講了一半"]

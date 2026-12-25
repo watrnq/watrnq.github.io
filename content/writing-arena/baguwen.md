@@ -1,6 +1,6 @@
 ---
 title: 八股文生產器
-description: 把一句大白話膨脹成最空洞的官腔。重做中，暫不列在入口。
+description: 把一句大白話膨脹成最空洞的官腔，再看看少了哪些資訊。
 layout: game
 weight: 2
 game_id: baguwen
@@ -11,7 +11,7 @@ pack:
   - tw-headline
   - tw-official
 # live: false ＝ 入口頁不列、不往 Supabase 寫分數，但網址仍然打得開。
-# 261223 r2 退回未完成：題庫僅 14 題、評分從未對照真實語料校準。
+# 261225 r7 補到 36 題、詞庫用真實公文校過；要不要上線等主持人決定。
 # 這取代了舊版把 <script src="js/game-baguwen.js"> 整行註解掉的臨時處置 ——
 # 那個做法連網址都打不開，而且首頁上看不出輪播還會撞進來。
 live: false
