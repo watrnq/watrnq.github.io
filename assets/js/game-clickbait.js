@@ -49,7 +49,9 @@ function score1(raw,q){
     照抄卻被判成「清單式」和「引號碎片」，真實性只剩 38。
     素材或筆記裡本來就有的數量和引號是事實，不是手法。 */
  const mat=q&&q.notes?(q.b||"")+"　"+q.notes.join("　"):"", flat=s=>String(s).replace(/[^\u4e00-\u9fffA-Za-z0-9]/g,"");
- const lm=t.match(LIST1), listicle=!!lm&&!mat.includes(lm[0].trim());
+ const lm=t.match(LIST1), clock=!!lm&&/[點点]$/.test(lm[0])&&/(早上|上午|中午|下午|傍晚|晚上|半夜|深夜|凌晨|清晨|每天|今天|明天|昨天|週[一二三四五六日])\s*$/.test(t.slice(0,lm.index)),
+       /* 「每天九點」是時間，不是九件事 */
+       listicle=!!lm&&!clock&&!mat.includes(lm[0].trim());
  /* 整句照抄：真的歸真的，但是沒有改寫。素材（b）照抄還看得懂在講什麼；
     只抄一條筆記，讀者不知道發生什麼事，所以真實性也打折。 */
  const ft=flat(t), copyB=!!(q&&q.notes)&&ft.length>=6&&flat(q.b).includes(ft),

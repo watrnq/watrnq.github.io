@@ -48,5 +48,5 @@ F("gk12","商店",3,"一家餐廳說，下個月起改成只收現金，因為�
 /* WEEKLY-INSERT-maple */
 ];
 window.PACKS=window.PACKS||{};
-window.PACKS["tw-gap"]={topics:T};
+window.PACKS["tw-gap"]={topics:T,G,F};
 })();
