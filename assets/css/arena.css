@@ -281,3 +281,18 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .classbox code{font-size:12px;word-break:break-all;color:var(--ink)}
 .classbox button{padding:6px 12px;min-height:32px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
 .classroom #statsCard,.classroom #btnBoard{display:none}
+
+/* 261225 r7 第七批：出題給朋友猜（duel.js） */
+.dueling #qCard,.dueling #editCard,.dueling #result,.dueling .cats,.dueling #statsCard{display:none!important}
+.duel .dwarn{padding:10px 14px;border:1px dashed var(--gold);border-radius:10px;font-size:13px;line-height:1.7;color:var(--gold);margin-bottom:16px}
+.duel .dmat{font-size:14px;line-height:1.8;color:var(--dim);white-space:pre-line;margin:0 0 14px}
+.duel .dtext{padding:16px;border-left:3px solid var(--hot);background:rgba(0,0,0,.35);border-radius:0 10px 10px 0;font-size:18px;font-weight:700;line-height:1.7;overflow-wrap:anywhere;margin-bottom:18px}
+.duel .dopt{display:block;width:100%;text-align:left;padding:14px 16px;margin:0 0 10px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.duel .dopt:disabled{cursor:default;opacity:.55}
+.duel .dopt.ok{border-color:var(--ok);color:var(--ok);opacity:1}
+.duel .dopt.no{border-color:var(--bad);color:var(--bad);opacity:1}
+.duel #dAns .next{margin-top:18px}
+.duel .dans{font-size:15px;line-height:1.8;margin:14px 0}
+.duel .dnote,.duelbox .dnote{font-size:13px;line-height:1.7;color:var(--dim);margin:10px 0 0}
+.duelbox p{font-size:15px;line-height:1.7;margin:0 0 12px}
+.duelbox textarea{width:100%;min-height:64px;margin-top:10px;font-size:12px;word-break:break-all}

@@ -55,7 +55,7 @@ static/robots.txt           Root: governs the whole subdomain, the arena include
 .github/workflows/pages.yml Build and deploy
 ```
 
-`melon` (狗血記者・中國版) and `teacup` (業配心得) are first versions, also `live: false`. `melon` reuses the clickbait scoring with `pack-cn-headline.js`; its front matter sets `game_js: clickbait` so the loader picks the shared file. Five more first versions, all `live: false`: `ferry` (沒有人做錯, agentless statements), `pickle` (幫標題降火, de-sensationalising), `willow` (聽說有研究, borrowed authority), `pebble` (反向拆解, name the trick) and `lantern` (這則是真的嗎, spotting phishing). Then three more: `acorn` (小小的更正, corrections), `marble` (溫馨小套房, rental ads) and `compass` (民調設計師, leading surveys). `walnut` (我們非常重視, canned customer service) and `cactus` (我只是問問, insinuation) follow, plus `maple` (內文沒這樣說, headline versus body, a `choice` game). `pebble` and `lantern` are also `choice` games; their URLs use the reserved `.example` domain only. Checklist-scored games (`puddle`, `teacup`, `ferry`, `willow`, `pickle`) share `checklist()` in `engine.js`.
+`melon` (狗血記者・中國版) and `teacup` (業配心得) are first versions, also `live: false`. `melon` reuses the clickbait scoring with `pack-cn-headline.js`; its front matter sets `game_js: clickbait` so the loader picks the shared file. Five more first versions, all `live: false`: `ferry` (沒有人做錯, agentless statements), `pickle` (幫標題降火, de-sensationalising), `willow` (聽說有研究, borrowed authority), `pebble` (反向拆解, name the trick) and `lantern` (這則是真的嗎, spotting phishing). Then three more: `acorn` (小小的更正, corrections), `marble` (溫馨小套房, rental ads) and `compass` (民調設計師, leading surveys). `walnut` (我們非常重視, canned customer service) and `cactus` (我只是問問, insinuation) follow, plus `maple` (內文沒這樣說, headline versus body, a `choice` game). Batch 7 adds `raisin` (我們像一家人, job ads), `anchor` (你為什麼要偷吃, loaded questions), `button` (不轉不是好朋友, chain messages) and `kettle` (自傳灌水工程, inflated resumes); these four use `writeGame()` in `engine.js`, so a game is one spec plus one pack. `pebble` and `lantern` are also `choice` games; their URLs use the reserved `.example` domain only. Checklist-scored games (`puddle`, `teacup`, `ferry`, `willow`, `pickle`) share `checklist()` in `engine.js`.
 
 Load order is emitted per page by `partials/game-scripts.html`, driven by the page's front matter: `config` → `engine` → `tricks` → `pack-<pack>` → `pack-<nick>-nick` → `game-<game_js or game_id>` → `kind-<game_kind>` (skipped for `write`) → `app`. One page loads exactly one game.
 
@@ -68,6 +68,10 @@ Build output (`public/`) is not committed. GitHub Pages is served from the Actio
 ## Classroom mode
 
 Append `?class=1` to any game URL: no database, no local records, no leaderboard. `&q=3,12` picks prompts by number (choice games use item ids). New prompts must be appended at the end of a bank, or old links will point at the wrong one.
+
+## Challenge links
+
+After scoring, a player can share their sentence as a link (`#d=...`, see `assets/js/duel.js`). The text lives only in the URL fragment and is never written to the database. Everything after `#` is untrusted: it is length-limited, checked for URLs, contact details and profanity, rendered as text, and re-scored on open.
 
 ## Running locally
 

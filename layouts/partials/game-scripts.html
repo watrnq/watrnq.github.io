@@ -37,6 +37,8 @@
 {{- $kind := .Params.game_kind | default "write" -}}
 {{- if ne $kind "write" }}{{ $files = $files | append (printf "js/kind-%s.js" $kind) }}{{ end -}}
 {{- $files = $files | append "js/app.js" -}}
+{{- /* 261225 r7：出題給朋友。要在 app.js 之後，它要用 G、S、render。 */ -}}
+{{- if eq $kind "write" }}{{ $files = $files | append "js/duel.js" }}{{ end -}}
 {{- range $files }}
   {{- with resources.Get . }}
     {{- $s := . | fingerprint }}

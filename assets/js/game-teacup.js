@@ -23,7 +23,7 @@ function score9(raw,q){
  const t=raw.trim(), len=CH(t), I=(q&&q.inc)||{use:[],con:[]};
  const got=hits(t,L9.got), vague=hits(t,L9.vague), life=hits(t,L9.life), sense=hits(t,L9.sense), push=hits(t,L9.push),
        crowd=hits(t,L9.crowd), rush=hits(t,L9.rush), sure=hits(t.replace(/(不能|不|無法|沒辦法)保證/g,"　"),L9.sure), unfit=hits(t,L9.unfit);
- const use=hits(t,I.use), con=hits(t,I.con), tn=topical(t,q&&q.b);
+ const use=hitsN(t,I.use), con=hitsN(t,I.con), tn=topical(t,q&&q.b);
  const fake=(t.match(FAKE)||[])[0]||"";
  const add=(a,re)=>{if(!a.length){const m=t.match(re);if(m)a.push(m[0])}};
  if(!fake)add(got,GOT2);

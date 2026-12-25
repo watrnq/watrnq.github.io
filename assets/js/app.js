@@ -240,6 +240,7 @@ function paint(r,q,still){
  $("parBL").textContent=G.altLabel; $("altT").textContent=q.k; $("altS").textContent=line(ar);
  $("btnNext").textContent=S.i>=S.queue.length-1?"看總成績":"下一題";
  $("result").classList.add("on");
+ if(window.DUEL)window.DUEL.offer(r,q);
  if(!still)$("result").scrollIntoView({behavior:"smooth",block:"start"});
 }
 /* 補回一項：整份重算，等第、招式、提示才會一起對上。第一軸不變，所以總分與排行榜都不動。 */

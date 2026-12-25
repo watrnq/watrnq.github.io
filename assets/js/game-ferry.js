@@ -23,7 +23,7 @@ const ROLE=["主管","經理","組長","老闆","店長","店員","司機","老�
 function score13(raw,q){
  const t=raw.trim(), len=CH(t), I=(q&&q.inc)||{who:[],act:[],hurt:[]};
  /* 題庫列的稱呼之外，也認一般職稱：玩家把「小組長」寫成「人事主管」，人並沒有不見。 */
- const who=[...new Set([...hits(t,I.who),...hits(t,ROLE)])], act=hits(t,I.act), hurt=hits(t,I.hurt);
+ const who=[...new Set([...hitsN(t,I.who),...hits(t,ROLE)])], act=hitsN(t,I.act), hurt=hitsN(t,I.hurt);
  if(who.length&&!act.length)for(const w of who){const m=t.match(new RegExp(w+ACT2));if(m){act.push(m[1]);break}}
  if(!hurt.length){const m=t.match(RE_PEOPLE);if(m)hurt.push(m[0])}
  const calm=hits(t,LB.calm), off=hits(t,LB.official), soft=hits(t,LB.soft), noun=hits(t,LB.noun), spread=hits(t,LB.spread);

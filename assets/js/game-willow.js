@@ -10,7 +10,7 @@
 const PK=window.PACKS["tw-hedge"], LH=PK.lex, SH=PK.say;
 function score14(raw,q){
  const t=raw.trim(), len=CH(t), I=(q&&q.inc)||{src:[],how:[],lim:[]};
- const src=hits(t,I.src),how=hits(t,I.how),lim=hits(t,I.lim);
+ const src=hitsN(t,I.src),how=hitsN(t,I.how),lim=hitsN(t,I.lim);
  const add=(a,re)=>{if(!a.length){const m=t.match(re);if(m)a.push(m[0])}};
  if(src.length||/我們(這)?(組|班|家)|我自己/.test(t)){
   /* 只有真的有來源時才放寬。沒有來源的「試過很多次」不能算根據。 */

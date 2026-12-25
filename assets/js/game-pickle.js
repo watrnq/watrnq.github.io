@@ -11,7 +11,7 @@ const PK=window.PACKS["tw-calm"], B=window.PACKS["tw-headline"], L=B.lex, SC=PK.
 const nums=s=>(String(s).match(/\d+(\.\d+)?/g)||[]);
 function score17(raw,q){
  const t=raw.trim(), len=CH(t), I=(q&&q.inc)||{who:[],res:[],lim:[]}, F=(q&&q.fact)||"";
- const who=hits(t,I.who),res=hits(t,I.res),lim=hits(t,I.lim);
+ const who=hitsN(t,I.who),res=hitsN(t,I.res),lim=hitsN(t,I.lim);
  const em=hits(t,L.em),hy=hits(t,L.hy),vg=hits(t,L.vg),cS=hits(t,L.cS),th=hits(t,L.th),cr=hits(t,L.cr),crR=hits(t,L.crR);
  const heat=[...new Set([...em,...th,...crR.filter(w=>cr.length||em.includes(w)),...hy.filter(w=>!/^(一定)$/.test(w)),...hits(t,["怒","暴增","暴漲","驚險","驚見","喊停","飆破","嚇壞","慘了","吐出","變天","走入歷史","哭喊","閃辭"])])];
  const tease=[...new Set([...vg,...cS,...hits(t,["這句話","這個數字","這個價","這個位子","這個後果","這個動作","這樣說","重大消息","說出原因","原因是","秘密","內幕","找到了","是這個"])])];

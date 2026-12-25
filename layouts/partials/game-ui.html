@@ -15,6 +15,7 @@
 {{- else if ne $kind "write" }}
 {{- errorf "game-ui.html：%s 的 game_kind 是 %q，還沒有對應的介面" .File.Path $kind }}
 {{- else }}
+<section class="card duel" id="duelCard" hidden></section>
 <section class="card" id="qCard">
   <div class="goal" id="gGoal"></div>
   <div class="lbl">本 回 素 材</div>
@@ -79,6 +80,7 @@
     <div class="par"><div class="parL" id="parAL"></div><div class="parT" id="parT"></div><div class="parS num" id="parS"></div></div>
     <div class="par alt"><div class="parL" id="parBL"></div><div class="parT" id="altT"></div><div class="parS num" id="altS"></div></div>
   </section>
+  <section class="card duelbox" id="duelBox" hidden></section>
   <div class="next"><button class="go" id="btnNext">下一題</button><button class="ghost" id="btnRetry">重寫這題</button></div>
 </div>
 

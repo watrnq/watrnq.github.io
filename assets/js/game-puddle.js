@@ -33,7 +33,7 @@ function score8(raw,q){
        fix=hits(t,L8.fix), contact=hits(t,L8.contact), blame=hits(t,L8.blame),
        shrink=hits(t,L8.shrink), hazy=hits(t,L8.hazy);
  const tn=topical(t,q&&q.b), own=(OWN.test(t)||OWN2.test(t))&&!DENY.test(t), when=WHEN.test(t);
- const what=hits(t,I.what), who=hits(t,I.who);
+ const what=hitsN(t,I.what), who=hitsN(t,I.who);
  /* 有認帳、講的又是這件事，就算講明做錯什麼，不必用題庫那幾個字 */
  if(!what.length&&own&&tn>=1){const m=t.match(OWN2)||t.match(OWN); if(m)what.push(m[0])}
  /* 沒有數量的「讓客人⋯」只在自己認了帳的時候才算，否則「造成客人不便」也會拿到分 */
