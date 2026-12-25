@@ -30,9 +30,10 @@
 {{- $files := slice "js/config.js" "js/engine.js" "js/tricks.js" -}}
 {{- range $packs }}{{ $files = $files | append (printf "js/pack-%s.js" .) }}{{ end -}}
 {{- /*  261225 r7：暱稱詞庫隨語域走（台灣 tw／中國 cn／英文 en），front matter 的 nick 指定，預設 tw。
+    game_js 指定要載哪一支遊戲檔，預設和 game_id 同名 —— g1-cn 的 id 是 melon，計分沿用 game-clickbait.js。
     題型介面 kind-<題型>.js 要在 app.js 之前：app.js 一載完就會畫第一題。  */ -}}
 {{- $nick := .Params.nick | default "tw" -}}
-{{- $files = $files | append (printf "js/pack-%s-nick.js" $nick) (printf "js/game-%s.js" $id) -}}
+{{- $files = $files | append (printf "js/pack-%s-nick.js" $nick) (printf "js/game-%s.js" (.Params.game_js | default $id)) -}}
 {{- $kind := .Params.game_kind | default "write" -}}
 {{- if ne $kind "write" }}{{ $files = $files | append (printf "js/kind-%s.js" $kind) }}{{ end -}}
 {{- $files = $files | append "js/app.js" -}}

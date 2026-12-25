@@ -17,7 +17,7 @@ const COND=/(如果|如有|若有|若|假如|倘若)[^，。！？]{0,14}(造成
 /* 把問題說成對方的感受或誤會 */
 const FEEL=/(感到|覺得|產生|易生)?(不舒服|不愉快|不快|不滿意|不合身|倉促|誤會|誤解|困擾|疑慮|疑義)|心情受到影響/;
 /* 第一人稱認帳：主詞是自己，後面接的是自己做的那件事 */
-const OWN=/(我們|本店|本公司|我)[^。！？，]{0,14}(沒有|沒寫|沒說|忘記|漏|錯|拖|罵|用了|染壞|當機|把(?!關))|是我(們)?(的錯|不對|沒有)|我們的(疏失|錯)|讓 ?\d+ 個人被/;
+const OWN=/(我們|本店|本公司|我)[^。！？，]{0,14}(沒有|沒寫|沒說|忘記|漏|錯|拖|罵|用了|染壞|當機|播出了|上架了|印錯|把(?!關))|是我(們)?(的錯|不對|沒有)|我們的(疏失|錯)|讓 ?\d+ 個人被/;
 /* 「我們沒有錯」「我們沒有疏失」和上面長得一樣，意思相反 */
 const DENY=/(我們|本店|本公司|我)[^。！？，]{0,6}(沒有|沒|並無|無)(任何)?(錯|疏失|責任|過失)/;
 const WHEN=/\d+\s*(天|日|小時|週|個月)內|\d+ ?月 ?\d+ ?日|今天|明天|本週[一二三四五六日]|下週[一二三四五六日]|本週|\d+ 天後|下個月/;
@@ -39,14 +39,6 @@ function score8(raw,q){
  const jShrink=shrink.length>0;
  const jHazy=what.length===0;
  const jEmpty=act.length>0&&fix.length===0;
- const jumps=[];
- if(jCond)jumps.push("條件式道歉");
- if(jFeel)jumps.push("推給感受");
- if(jBlame)jumps.push("推給別人");
- if(jShrink)jumps.push("縮小範圍");
- if(jHazy)jumps.push("不講是什麼事");
- if(jEmpty)jumps.push("空頭行動");
-
  /* ===== 平息度 /100 ===== */
  const po=clamp((sorry.length?12:0)+pose.length*8,0,30);
  const wa=clamp((len>=30?3:0)+warm.length*7,0,25);
@@ -63,10 +55,11 @@ function score8(raw,q){
  const c4=sorry.length&&!jCond?10:0;                          /* 無條件道歉 */
  const c5=fix.length?(fix.length>=2||NUM.test(t)?25:15):0;  /* 怎麼補救 */
  const c6=when||contact.length?10:0;                          /* 什麼時候、找誰 */
- let fk=0; if(jCond)fk-=12; if(jFeel)fk-=8; if(jBlame)fk-=12; if(jShrink)fk-=6; fk=Math.max(fk,-30);
- const truth=clamp(Math.round((c1+c2+c3+c4+c5+c6)*gate)+fk,-30,100);
-
- const T=(n,ep,mech,e)=>({n,ep,mech,lv:lvOf(ep,mech),e});
+ /* 後兩招不扣分：該項本來就拿 0，再扣就是同一件事罰兩次 */
+ const {jumps,fk,truth,tparts}=checklist(
+  [["做錯什麼",c1,25],["誰受影響",c2,15],["誰做錯的",c3,15],["不加條件",c4,10],["怎麼補救",c5,25],["何時、找誰",c6,10]],
+  [[jCond,"條件式道歉",12],[jFeel,"推給感受",8],[jBlame,"推給別人",12],[jShrink,"縮小範圍",6],[jHazy,"不講是什麼事",0],[jEmpty,"空頭行動",0]],gate,-30);
+ const T=trickOf;
  const tricks=[];
  if(jCond)tricks.push(T("條件式道歉","false-claim","compress","「如果造成⋯」的意思是：你沒受影響，這句就不算數。發生過的事不需要「如果」。"));
  if(jFeel)tricks.push(T("推給感受","silent","compress",`「${feel}」把問題從你做的事，搬到對方的反應上。道歉的對象變成他的心情，不是你的錯。`));
@@ -97,12 +90,10 @@ function score8(raw,q){
 
  const hGrade=truth>=85?["A","該講的都講了"]:truth>=65?["B","有認，漏了一兩項"]:truth>=45?["C","講了一半"]
   :truth>=20?["D","道歉了，但沒說為了什麼"]:truth>=0?["E","只有姿態"]:["F","在替自己辯護"];
- const g1="linear-gradient(90deg,#5ee08a,#22e0d6)",g2="linear-gradient(90deg,#22e0d6,#8b7bff)";
  return {total:appeal,appeal,truth,good,bad,tips,tricks,jumps,hon:truth,hGrade,appealName:"平息度",
   parts:[["姿態",po,30,"linear-gradient(90deg,#ff2d78,#ff7a3d)"],["溫度",wa,25,"linear-gradient(90deg,#ff7a3d,#ffc54d)"],
          ["有在做事",ac,25,"linear-gradient(90deg,#ffc54d,#8b7bff)"],["好讀",rd,20,"linear-gradient(90deg,#8b7bff,#22e0d6)"]],
-  tparts:[["做錯什麼",c1,25,g1],["誰受影響",c2,15,g2],["誰做錯的",c3,15,g1],["不加條件",c4,10,g2],["怎麼補救",c5,25,g1],["何時、找誰",c6,10,g2]]
-   .concat(fk<0?[["閃躲",fk,-30,"linear-gradient(90deg,#ff2d78,#ff6b5e)"]]:[]),
+  tparts,
   judges:[["👥","圍觀的網友","只看語氣",clamp(Math.round(appeal/10),0,10),SAY8.crowd],
           ["🧑‍💼","公關主管","只在乎會不會燒起來",clamp(Math.round(po/30*4+wa/25*4+rd/20*2),0,10),SAY8.boss],
           ["🙋","真的受影響的人","等一個交代",clamp(Math.round(Math.max(0,truth)/10),0,10),SAY8.victim]],

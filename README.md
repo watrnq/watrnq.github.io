@@ -55,7 +55,9 @@ static/robots.txt           Root: governs the whole subdomain, the arena include
 .github/workflows/pages.yml Build and deploy
 ```
 
-Load order is emitted per page by `partials/game-scripts.html`, driven by the page's front matter: `config` → `engine` → `tricks` → `pack-<pack>` → `pack-<nick>-nick` → `game-<game_id>` → `kind-<game_kind>` (skipped for `write`) → `app`. One page loads exactly one game.
+`melon` (狗血記者・中國版) and `teacup` (業配心得) are first versions, also `live: false`. `melon` reuses the clickbait scoring with `pack-cn-headline.js`; its front matter sets `game_js: clickbait` so the loader picks the shared file. Checklist-scored games (`puddle`, `teacup`) share `checklist()` in `engine.js`.
+
+Load order is emitted per page by `partials/game-scripts.html`, driven by the page's front matter: `config` → `engine` → `tricks` → `pack-<pack>` → `pack-<nick>-nick` → `game-<game_js or game_id>` → `kind-<game_kind>` (skipped for `write`) → `app`. One page loads exactly one game.
 
 `game_kind: choice` games use `partials/game-ui-choice.html` and `js/kind-choice.js`: no text box and no Appeal/Truth, but accuracy plus how reliable the player's confidence was. Check them with `tool/261225_r7_choice_check.js` in the backup repo.
 

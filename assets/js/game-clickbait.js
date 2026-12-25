@@ -4,36 +4,38 @@
    pack 宣告了 L1，遊戲檔再宣告一次就是 SyntaxError —— 瀏覽器和校準腳本都會死。
    每款遊戲各自閉包，之後 g2、g3 用同名變數也不會互撞。 */
 (function(){
-const PK=window.PACKS["tw-headline"];
+/* 261225 r7（g1-cn）：同一套公式吃不同語域包。計分包成 make()，
+   頁面載到哪一包就註冊哪一款；中國版的名稱、說明、排名放在包裡的 game 欄位。 */
+function make(PK){
 const L1=PK.lex, UNIT1=PK.UNIT1, NUMS=PK.NUMS, OPEN_S=PK.OPEN_S, OPEN_W=PK.OPEN_W, SAY1=PK.say;
 /* 261224 r6：org 與 so 的安全詞，見 engine.js 的 hitsEx() 與 pack 的註解。 */
-const ORG_OK=PK.ORG_OK, SO_OK=PK.SO_OK;
+const ORG_OK=PK.ORG_OK, SO_OK=PK.SO_OK, LIST1=PK.LIST1, SPEC1=PK.SPEC1;
 
 /* 是「人」的權威詞；其餘（研究、統計⋯）是文件或機構。 */
-const PERSON=/醫|專家|教授|營養師/;
+const PERSON=/醫|專家|教授|營養師|医|专家|营养师/;
 /* 有沒有講哪一科。獸醫、牙醫、中醫、營養師本身就是領域。
    「科」前面要接得到「醫」附近，才不會把「百科」「科技」算進來。 */
-const FIELD_DOC=/(內|外|婦產|小兒|兒|眼|牙|耳鼻喉|皮膚|骨|神經|精神|身心|心臟|胸腔|腎臟|腸胃|肝膽|家醫|復健|急診|泌尿|腫瘤|代謝|感染|放射|麻醉|整形)(內|外)?科|獸醫|牙醫|中醫|營養師|(重症|急診|減重|兒|眼|皮膚|家)醫|[\u4e00-\u9fff]{1,4}(學|系)(的)?教授/;
+const FIELD_DOC=/(內|外|婦產|小兒|兒|眼|牙|耳鼻喉|皮膚|骨|神經|精神|身心|心臟|胸腔|腎臟|腸胃|肝膽|家醫|復健|急診|泌尿|腫瘤|代謝|感染|放射|麻醉|整形)(內|外)?科|獸醫|牙醫|中醫|營養師|兽医|牙医|中医|营养师|(內|外|婦產|妇产|小儿|儿|眼|皮肤|神经|心脏|急诊|消化|呼吸)科(?=医|主任)|(重症|急診|減重|兒|眼|皮膚|家)醫|[\u4e00-\u9fff]{1,4}(學|系)(的)?教授/;
 /* 全名：姓＋兩個字緊貼職稱，前後都認（王小明醫師／醫師王小明）。
    單寫「林醫師」不算 —— 讀者還是查不到是哪一位。
    機構與科別的字會長得像名字（「高雄醫師」「皮膚科醫師」），所以列排除字。 */
-const SUR="陳林黃張李王吳劉蔡楊許鄭謝郭洪邱曾廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾游詹胡施沈余盧梁趙顏柯翁魏孫戴范方宋鄧杜傅侯曹薛丁馬董唐藍石卓溫姚馮";
+const SUR="陳林黃張李王吳劉蔡楊許鄭謝郭洪邱曾廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾游詹胡张刘杨许郑谢吕赖苏庄卢颜邓韩施沈余盧梁趙顏柯翁魏孫戴范方宋鄧杜傅侯曹薛丁馬董唐藍石卓溫姚馮";
 const NOT_NAME=/[科院系所署局部位名家的說曝揭示警提醒雄齡壓血]/;
 function NAMED_DOC(t){
- const a=new RegExp("(["+SUR+"][\\u4e00-\\u9fff]{2})(?:醫師|醫生|營養師|獸醫師?|教授|主任|博士)","g"),
-       b=new RegExp("(?:醫師|醫生|名醫|營養師|獸醫師?|教授|主任|專家)(["+SUR+"][\\u4e00-\\u9fff]{2})(?=[：:，、！？「\\s說曝揭提警分表指建]|$)","g");
+ const a=new RegExp("(["+SUR+"][\\u4e00-\\u9fff]{2})(?:醫師|醫生|营养师|医师|医生|營養師|獸醫師?|教授|主任|博士)","g"),
+       b=new RegExp("(?:醫師|醫生|医师|医生|营养师|专家|名醫|營養師|獸醫師?|教授|主任|專家)(["+SUR+"][\\u4e00-\\u9fff]{2})(?=[：:，、！？「\\s說曝揭提警分表指建]|$)","g");
  for(const re of [a,b])for(const m of t.matchAll(re))if(!NOT_NAME.test(m[1]))return true;
  return false;
 }
 
 function score1(raw,q){
- const t=raw.trim(), len=CH(t);
+ const t=(PK.norm?PK.norm(raw):raw).trim(), len=CH(t);
  const cS=hits(t,L1.cS),cM=hits(t,L1.cM),em=hits(t,L1.em),au=hits(t,L1.au),
        ut=hits(t,L1.ut),us=hits(t,L1.us),
        so=hitsEx(t,L1.so,SO_OK),tw=hits(t,L1.tw),hy=hits(t,L1.hy),pl=hits(t,L1.pl),
        rl=hits(t,L1.rl),ob=hits(t,L1.ob),org=hitsEx(t,L1.org,ORG_OK),
        cr=hits(t,L1.cr),crR=hits(t,L1.crR),th=hits(t,L1.th);
- const digit=/\d/.test(t)||/[一二三四五六七八九十百千萬兩]\s*(年|月|日|天|分鐘|小時|元|倍|次|人|杯|道|行|歲)/.test(t);
+ const digit=/\d/.test(t)||/[一二三四五六七八九十百千萬兩万两]\s*(年|月|日|天|分鐘|小時|分钟|小时|元|倍|次|人|杯|道|行|歲|岁)/.test(t);
  const unit=UNIT1.test(t), quote=/[「」『』""']/.test(t);
  const bangs=(t.match(/[!！]/g)||[]).length, qs=/[?？]/.test(t);
  const clauses=(t.match(/[，,、：:；;—－…]/g)||[]).length;
@@ -102,7 +104,7 @@ function score1(raw,q){
  let cu=len>=8?9:2;
  cu+=Math.min(cS.length*9,15)+Math.min(cM.length*5,10)+Math.min(vg.length*8,15);
  if(openS)cu+=10; else if(openW)cu+=8;
- if(qs||/為什麼|為何|如何/.test(t))cu+=3;
+ if(qs||/為什麼|為何|如何|为什么|为何/.test(t))cu+=3;
  if(listicle)cu+=6;
  /* 261225 r7（主持人定案）：八卦勾子那 10 分按比例攤給其他四項，
     30/25/20/15 變成 33/28/22/17。先照原本的級距算完再放大，級距本身沒有動。 */
@@ -261,7 +263,7 @@ function score1(raw,q){
           ["不模糊",cl,30,"linear-gradient(90deg,#8b7bff,#5ee08a)"]].concat(
           fk<0?[["偽造可查證性",fk,-30,"linear-gradient(90deg,#ff2d78,#ff6b5e)"]]:[]),
   judges:[["🤖","演算法大神","只看點擊率與留存",clamp(Math.round(appeal/100*10),0,10),SAY1.algo],
-          ["🥜","鄉民","代表 PTT 和 Dcard 鄉民",clamp(Math.round(eo/28*6+tp/22*4),0,10),SAY1.peanut],
+          ["🥜",...(PK.crowdName||["鄉民","代表 PTT 和 Dcard 鄉民"]),clamp(Math.round(eo/28*6+tp/22*4),0,10),SAY1.peanut],
           ["🧐","總編","做了二十年總編輯",clamp(Math.round(Math.max(0,truth)/100*7+cr2/17*3),0,10),SAY1.editor]],
   /* 兩個閘門共用一行提示。拆解面板要能自我解釋（第 5 節）——
      分數被打折而畫面上看不出來，玩家只會覺得引擎在亂給分。 */
@@ -271,7 +273,7 @@ function score1(raw,q){
   foot:(a,tr)=>`模擬觸及：<b>${(Math.round(Math.pow(a,2.7)/100)*100).toLocaleString()}</b> 次　點進來罵人的比例：<b>${clamp(100-tr,0,100)}%</b>（純屬娛樂）`};
 }
 
-(window.GAMES=window.GAMES||[]).push(
+(window.GAMES=window.GAMES||[]).push(Object.assign(
 {id:"clickbait",kind:"write",icon:"🔥",name:"狗血記者就是我",
  /* 261224 r6（編號 5 定案）：真實性軸的方向。p-high ＝ 誠實版的真實性應該高於對照版。
     校準腳本照這個欄位決定落差要怎麼算，不要讓它自己假設 —— baguwen 的方向是反的。 */
@@ -282,5 +284,7 @@ function score1(raw,q){
  score:score1,
  quads:{both:["真本事","又好看又誠實，這是最難的一格"],appeal:["農場之王","點閱會很漂亮，讀者點進來會罵人"],truth:["乖寶寶","誠實，但沒有人會注意到"],none:["白寫了","既不吸引人，也不可靠"]},
  ranks:[[80,"流量之神",""],[65,"農場標題大師",""],[50,"熱搜候補",""],[35,"流量萌新",""],[0,"已讀不回",""]], topics:PK.topics
-});
+},PK.game||{}));
+}
+for(const k of ["tw-headline","cn-headline"])if(window.PACKS[k])make(window.PACKS[k]);
 })();

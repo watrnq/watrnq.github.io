@@ -154,3 +154,20 @@ function novel(t,b){
    （compress vs amplify），不必再在 ep 上多開一個值。 */
 const lvOf=(ep,mech)=>(ep==="false-claim"||mech==="compress")?"hard"
                      :ep==="verifiable"?"good":"soft";
+
+
+/* 261225 r7：查核表計分的共用骨架（待判斷 L：第二款查核表 g9 出現才抽，g8 改用後零位移）。
+   放在 engine.js 而不是另開 checklist.js：只有這一個函式，另開檔要改載入器與所有檢查工具。
+     items   [[名稱, 拿到, 上限], …]
+     dodges  [[成立?, 招名, 扣幾分], …]
+   題材閘門只乘正分，負分全額（和 g1 的真實性閘門同一個理由）。 */
+function checklist(items,dodges,gate,floor){
+ const jumps=dodges.filter(d=>d[0]).map(d=>d[1]);
+ const fk=Math.max(dodges.reduce((a,d)=>a+(d[0]?-d[2]:0),0),floor);
+ const g1="linear-gradient(90deg,#5ee08a,#22e0d6)",g2="linear-gradient(90deg,#22e0d6,#8b7bff)";
+ return {jumps,fk,truth:clamp(Math.round(items.reduce((a,x)=>a+x[1],0)*gate)+fk,floor,100),
+  tparts:items.map((x,i)=>[x[0],x[1],x[2],i%2?g2:g1])
+   .concat(fk<0?[["閃躲",fk,floor,"linear-gradient(90deg,#ff2d78,#ff6b5e)"]]:[])};
+}
+/* 單一遊戲自己的招（不在手法總表上）用這個，分級照樣由 ep＋mech 導出 */
+const trickOf=(n,ep,mech,e)=>({n,ep,mech,lv:lvOf(ep,mech),e});
