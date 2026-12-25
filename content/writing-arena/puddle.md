@@ -8,7 +8,7 @@ game_id: puddle
 game_kind: write
 pack: tw-apology
 notes: tw
-# 第一版，24 題，還沒對照真實聲明校準，先不上線。
+# 24 題。261225 r8 準備好了，等主持人點頭。
 live: false
 icon: 🙇
 tagline: 聽起來很誠懇，和真的有認錯，是兩件事

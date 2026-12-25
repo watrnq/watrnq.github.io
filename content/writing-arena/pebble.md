@@ -7,8 +7,8 @@ weight: 12
 game_id: pebble
 game_kind: choice
 pack: tw-spot
-# 第一版，24 題，標題全部自編，先不上線。
-live: false
+# 24 題，標題全部自編。261225 r8 主持人點頭公開。
+live: true
 icon: 🔍
 tagline: 這則標題對你用了哪一招？
 fresh: true

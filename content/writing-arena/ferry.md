@@ -7,7 +7,7 @@ weight: 9
 game_id: ferry
 game_kind: write
 pack: tw-blame
-# 第一版，20 題，先不上線。
+# 24 題。261225 r8 準備好了，等主持人點頭。
 live: false
 icon: 🌫️
 tagline: 事情發生了，只是句子裡沒有人

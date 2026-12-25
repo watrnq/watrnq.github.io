@@ -7,7 +7,7 @@ weight: 10
 game_id: pickle
 game_kind: write
 pack: ["tw-headline", "tw-calm"]
-# 第一版，20 題，先不上線。上線時要排得離狗血記者遠（編號 K 定案）。
+# 24 題。261225 r8 準備好了，等主持人點頭。上線時要排得離狗血記者遠（編號 K 定案）。
 live: false
 icon: 🧯
 tagline: 把火滅掉，還要有人想看
