@@ -55,7 +55,9 @@ static/robots.txt           Root: governs the whole subdomain, the arena include
 .github/workflows/pages.yml Build and deploy
 ```
 
-Load order is emitted per page by `partials/game-scripts.html`, driven by the page's front matter: `config` → `engine` → `tricks` → `pack-<pack>` → `game-<game_id>` → `app`. One page loads exactly one game.
+Load order is emitted per page by `partials/game-scripts.html`, driven by the page's front matter: `config` → `engine` → `tricks` → `pack-<pack>` → `pack-<nick>-nick` → `game-<game_id>` → `kind-<game_kind>` (skipped for `write`) → `app`. One page loads exactly one game.
+
+`game_kind: choice` games use `partials/game-ui-choice.html` and `js/kind-choice.js`: no text box and no Appeal/Truth, but accuracy plus how reliable the player's confidence was. Check them with `tool/261225_r7_choice_check.js` in the backup repo.
 
 Root-level files (`robots.txt`, `sitemap.xml`, and later `ads.txt`) apply to the whole host, which is why this is a user site and not a project site: a project site is served under `/writing-arena/` and cannot own those paths.
 
