@@ -291,7 +291,7 @@ function score1(raw,q){
   tips.unshift("這是把素材整句貼上來。挑一個最有戲的地方，換成你自己的說法。")}
  if(!tips.length)tips.push("兩個分數同時站得住，這是最難的一格。試試更難的素材。");
 
- return {total:appeal,appeal,truth,good,bad,tips,tricks,hon,hGrade,
+ return {copyDone:copyB||copyN,total:appeal,appeal,truth,good,bad,tips,tricks,hon,hGrade,
   parts:[["好奇缺口",cu,33,"linear-gradient(90deg,#ff2d78,#ff7a3d)"],["情緒張力",eo,28,"linear-gradient(90deg,#ff7a3d,#ffc54d)"],
          ["題材辨識度",tp,22,tp?"linear-gradient(90deg,#22e0d6,#5ee08a)":"linear-gradient(90deg,#ff6b5e,#ff2d78)"],
          ["可讀性",cr2,17,"linear-gradient(90deg,#8b7bff,#22e0d6)"]],

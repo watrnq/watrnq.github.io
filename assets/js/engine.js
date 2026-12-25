@@ -282,3 +282,35 @@ function writeGame(sp){
  ["id","icon","name","tag","pack","truthLabel","parLabel","altLabel","goal","ask","aura","quads","ranks"].forEach(k=>{if(sp[k]===undefined)throw new Error(sp.id+" 缺 "+k);g[k]=sp[k]}); if(sp.notesLabel)g.notesLabel=sp.notesLabel;
  (window.GAMES=window.GAMES||[]).push(g);
 }
+
+/* ===================== 照抄素材（全部寫作題共用）=====================
+   261225 r8。主持人看題庫時抓到：整句照抄一條筆記，真實性 90，可是「這個回答毫無意義」。
+   量下去每一款都有：素材、筆記全部貼上，狗血記者拿 72／100，客服 30／98。
+   規則：把素材和筆記切成小句，作品刪掉這些小句之後什麼都不剩，就是照抄。
+     只有一處（素材的一段，或一條筆記）　第一軸打 7 折
+     好幾處接起來　　　　　　　　　　　　第一軸打 85 折（挑過事實了，只差改寫）
+   第二軸不動：抄來的是真話。例外是狗血記者單抄一條筆記，那款自己有規則（game-clickbait.js）。
+   收在註冊的地方包一層，遊戲檔不用各改一次，新遊戲也自動有。
+   檢查工具 writing-arena_backup/tool/261225_r8_copy_check.js */
+const flatHan=s=>String(s||"").replace(/[^\u3400-\u9fffA-Za-z0-9]/g,"");
+function copied(raw,q){
+ const t=flatHan(raw); if(!q||!q.b||CH(t)<6)return 0;
+ const src=[q.b,...(q.notes||[])];
+ if(src.some(x=>flatHan(x).includes(t)))return 1;
+ let rest=t;
+ src.flatMap(x=>[x,...x.split(/[，。；：！？\n「」]/)]).map(flatHan).filter(x=>CH(x)>=3).sort((a,b)=>CH(b)-CH(a)).forEach(x=>{rest=rest.split(x).join("")});
+ return CH(rest)<=1?2:0;
+}
+function withCopyRule(g){
+ if(!g||g.kind!=="write"||typeof g.score!=="function")return g;
+ const inner=g.score;
+ g.score=function(raw,q,st){
+  const s=inner(raw,q,st),c=copied(raw,q); if(!c||s.copyDone)return s;
+  const f=c===1?.7:.85; s.appeal=s.total=Math.round(s.appeal*f);
+  s.tricks.push(trickOf(c===1?"整句照抄素材":"只把素材接起來","silent","neutral","內容是真的，但每個字都是素材原本的，還沒有你的寫法。"));
+  s.tips.unshift(c===1?"這是把素材整句貼上來。挑最重要的那件事，換成你自己的說法。":"事實挑對了，但都是原句。試著合成一句，用你平常說話的方式講。");
+  s.gateNote=[s.gateNote,`${c===1?"整句照抄素材":"都是素材的原句"}，${(s.appealName||"第一個分數").replace(/\s/g,"")}打了 ${Math.round(f*100)} 折`].filter(Boolean).join("　");
+  return s};
+ return g;
+}
+window.GAMES=(a=>{a.forEach(withCopyRule);const push=a.push;a.push=(...g)=>push.apply(a,g.map(withCopyRule));return a})(window.GAMES||[]);
