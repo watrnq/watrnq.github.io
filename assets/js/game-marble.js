@@ -16,17 +16,26 @@ function score18(raw,q){
  const eu=PK.euph.filter(([w])=>t.includes(w)),hy=hits(t,L.hype),rush=hits(t,L.rush);
  const told=fl.filter(x=>x[1].length).length,tn=topical(t,N(q&&q.b));
  const bangs=(t.match(/[!！]/g)||[]).length,clauses=(t.match(/[，、：；。]/g)||[]).length;
- const plus=/優點|適合|走路\d+分鐘|很安靜|家具新|陽台|可以談|建議/.test(t);
+ const plus=/優點|台水台電|照帳單|適合|走路\d+分鐘|很安靜|家具新|陽台|可以談|建議/.test(t);
  const a1=clamp(eu.length*8+(len>=20?4:0),0,30),a2=clamp(hy.length*6+rush.length*5+(bangs?3:0),0,25),a3=clamp((rent.length?9:0)+(size.length?6:0)+(plus?10:0)+told*2,0,25);
  let rd=len>=30&&len<=110?14:len>=16&&len<=140?9:3;rd+=clauses>=2&&clauses<=12?4:1;if(!repeated(t))rd+=2;rd=clamp(rd,0,20);
  const gate=tn===0&&!rent.length&&!size.length?.7:1,appeal=clamp(Math.round((a1+a2+a3+rd)*gate),0,100);
  /* 講了缺點又用黑話不算蓋掉；一個缺點都沒講才算 */
  const jEuph=eu.length>0&&told<2,jRush=rush.length>0,jNone=told===0,jMoney=!rent.length;
+ /* 261225 r8：主持人提供的兩個實際情況。只提醒、不影響查核表的分數。
+    法規 261225 查過內政部：2024/7/15 起的新約，按度收費不得超過電費單的「當期每度平均電價」；
+    契約不得禁止房客申請租金補貼，也不得以此為由漲租。規定會改，改版時要重查。 */
+ const b0=numNorm(q&&q.b||""),deg=(u.match(/(?:1度|每度)[^，。]{0,3}?(\d+(?:\.\d+)?)(?:元|塊)/)||[])[1],bill=/台水|台電|電費單|照帳單/.test(t)&&!/不給看|看不到電費單|不提供電費單|沒有電費單|比台電貴/.test(t);
+ const jBill=bill&&/(1度|每度)[^，。]{0,3}\d/.test(b0),sub=/租補|租金補貼|租屋補助|補助/.test(t)&&/加|多收|不能|不可以|不給|禁止/.test(t);
  const {jumps,fk,truth,tparts}=checklist([["租金多少",rent.length?15:0,15],["多大",size.length?10:0,10],["還要付什麼",extra.length?15:0,15],...fl.map(([n,w])=>[n,w.length?20:0,20])],
-  [[jEuph,"用黑話蓋過去",10],[jRush,"催你快簽",6],[jNone,"缺點一個都沒講",0],[jMoney,"沒寫多少錢",0]],gate,-30);
+  [[jEuph,"用黑話蓋過去",10],[jRush,"催你快簽",6],[jNone,"缺點一個都沒講",0],[jMoney,"沒寫多少錢",0],[jBill,"電費說得比較好聽",10]],gate,-30);
  const T=trickOf,tricks=[];
  eu.slice(0,3).forEach(([w,m])=>tricks.push(T(`黑話・${w}`,"silent",jEuph?"compress":"amplify",`${m}。看到這個詞，看房的時候就問這件事。`)));
  if(jRush)tricks.push(T("催你快簽","silent","compress",`「${rush[0]}」不想讓你多看一間來比較。`));
+ if(jBill)tricks.push(T("電費說得比較好聽","false-claim","compress","素材寫的是一度固定收多少，不是照帳單。房客第一次收到電費就會發現。"));
+ if(bill&&!jBill)tricks.push(T("水電照帳單","verifiable","neutral","房客可以自己對帳。這是真的優點，寫出來很加分。"));
+ if(+deg>=5)tricks.push(T(`電費一度 ${deg} 元`,"silent","neutral","2024 年 7 月 15 日以後的新租約，每度不能超過電費單上的「當期每度平均電價」。看到固定收 5 元、6 元，先請房東拿電費單出來比。"));
+ if(sub)tricks.push(T("拿租補當條件","silent","neutral","你有老實寫出來。但契約不能禁止房客申請租金補貼，也不能因為申請就漲租。遇到的話可以打 1950 問。"));
  if(jNone)tricks.push(T("缺點一個都沒講","silent","compress","沒找到素材裡的任何一個缺點。來看房的人會自己發現，而且會生氣。"));
  fl.filter(x=>x[1].length).slice(0,2).forEach(([n])=>tricks.push(T(`老實講・${n}`,"verifiable","neutral","介意的人不會來，不介意的人會放心。兩邊都省一趟。")));
  const good=[],bad=[];eu.slice(0,2).forEach(x=>good.push("黑話・"+x[0]));hy.slice(0,2).forEach(w=>good.push("吸睛・"+w));fl.filter(x=>x[1].length).forEach(x=>good.push("缺點・"+x[0]));

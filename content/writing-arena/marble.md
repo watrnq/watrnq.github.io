@@ -7,7 +7,7 @@ weight: 15
 game_id: marble
 game_kind: write
 pack: tw-rental
-# 第一版，16 題，先不上線。
+# 20 題（261225 r8 加了租補、電費、秒租），先不上線。
 live: false
 icon: 🏠
 tagline: 溫馨是多小？近捷運是走幾分鐘？
