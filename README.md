@@ -6,7 +6,7 @@ Short Chinese-writing games about media literacy. Static site built with Hugo.
 
 Each game hands the player a mundane piece of source material and asks them to rewrite it. A rule engine then returns two separate scores: **Appeal** and **Truth**. Overblown techniques really do push Appeal up — that is how the real world works — and after submitting, a breakdown panel opens up exactly which manipulation techniques the player used and what each one does to a reader's brain.
 
-One game is live:
+Four games are live: `clickbait`, `walnut`, `maple` and `poetry`. The first one:
 
 - **狗血記者就是我** (Clickbait Workshop, id `clickbait`) — turn plain material into the most tempting headline possible
 

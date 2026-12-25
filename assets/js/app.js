@@ -158,9 +158,11 @@ function paint(r,q,still){
     不是這句話在世界上真不真。兩者不是同一件事，共用一個名字會教錯。 */
  $("trLbl").textContent=(r.honName||G.truthLabel||"真實性").replace(/\s+/g,"").split("").join(" ");
  const qk=r.appeal>=65&&r.truth>=65?"both":r.appeal>=65?"appeal":r.truth>=65?"truth":"none";
- const rk=G.quads[qk];
+ /* 261225 r7：主持人實際玩，57／48 被判「白寫了」。四格是用 65 切的，中間那一大塊不該和零分講一樣的話。 */
+ const near=qk==="none"&&Math.max(r.appeal,r.truth)>=45;
+ const rk=near?["差一步",r.appeal>=r.truth?"有點意思了，再推一把":"內容站得住，再讓人想看一點"]:G.quads[qk];
  $("rankT").textContent=rk[0]; $("rankS").textContent=rk[1];
- $("rankT").style.color=qk==="both"?"var(--gold)":qk==="appeal"?"var(--hot)":qk==="truth"?"var(--cy)":"var(--dim)";
+ $("rankT").style.color=qk==="both"?"var(--gold)":qk==="appeal"?"var(--hot)":qk==="truth"?"var(--cy)":near?"var(--ink)":"var(--dim)";
  $("gnote").textContent=r.gateNote||"";
  $("yours").textContent=r.text;
  $("bars").innerHTML=r.parts.map(d=>`<div class="bar"><span>${d[0]}</span><div class="track"><div class="fill" style="background:${d[3]}"></div></div><span class="num">${d[1]}/${d[2]}</span></div>`).join("");

@@ -9,8 +9,8 @@ game_id: poetry
 # 要和 game-poetry.js 註冊的 kind 一致。
 game_kind: choice
 pack: tw-poetry
-# 第一版，36 題。答對率與誘答項要有真人作答才量得到，上線條件見 000_SCHEDULE.md。
-live: false
+# 36 題。261225 r7 主持人同意公開。答對率與誘答項上線後才量得到。
+live: true
 icon: 📜
 tagline: 這句話被動過哪裡？字，還是署名
 fresh: true
