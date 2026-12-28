@@ -271,7 +271,8 @@ function paint(r,q,still){
   puddle:"🔴 閃躲　🟡 姿態　🟢 真的有講到的事。總分只算平息度，因為語氣誠懇和真的認錯是兩件事。查核表只看你有沒有寫，看不出你會不會做到。",
   science:"🔴 研究沒說的話　🟡 技巧　🟢 你寫出來的研究事實。總分只算流量 —— 相符度不扣總分，因為在真實世界裡，寫得準也不會換到比較多點擊。"
  };
- $("xnote").textContent=XNOTE[G.id]||"🔴 操弄　🟡 技巧　🟢 正當資訊。";
+ const tw=typeWord(G,q); /* 1-N12：不是標題的題，下面這幾句也換掉「標題」 */
+ $("xnote").textContent=swapWord(XNOTE[G.id]||"🔴 操弄　🟡 技巧　🟢 正當資訊。",tw);
  $("judges").innerHTML=r.judges.map(j=>{
   const sc=j[3], col=sc>=7?"var(--ok)":sc>=4?"var(--gold)":"var(--bad)";
   return `<div class="judge"><div class="ava">${j[0]}</div><div style="flex:1;min-width:0"><div class="jname">${esc(j[1])}<span class="jrole">${esc(j[2])}</span><span class="jscore" style="color:${col}">${sc}/10</span></div><div class="jsay">「${esc(pick(j[4][band(sc)]))}」</div></div></div>`;
@@ -297,7 +298,7 @@ function paint(r,q,still){
  const pr=G.score(q.p,q), ar=G.score(q.k,q);
  const line=(r)=>`${r.total} 分　${r.honName||(G.truthLabel||"").replace(/\s+/g,"")||"誠信度"} ${r.hGrade[0]}（${r.hon}）　${r.parts.map(p=>p[0]+" "+p[1]).join(" · ")}`;
  $("parAL").textContent=G.parLabel; $("parT").textContent=q.p; $("parS").textContent=line(pr);
- $("parBL").textContent=G.altLabel; $("altT").textContent=q.k; $("altS").textContent=line(ar);
+ $("parBL").textContent=tw?"誇 張 版（示範操弄手法）":G.altLabel; $("altT").textContent=q.k; $("altS").textContent=line(ar);
  $("btnNext").textContent=S.i>=S.queue.length-1?"看總成績":"下一題";
  $("result").classList.add("on");
  if(window.DUEL)window.DUEL.offer(r,q);

@@ -323,7 +323,8 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .classroom #dayShare,.dueling .daybox{display:none!important}
 
 /* 261225 r8：結果頁第一個畫面，其餘收合 */
-.first .yours{margin:16px 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+/* 只留三行。下面的留白用透明邊框，不用 padding：第四行會從 padding 裡露出半截（261228 r12b，1-N10） */
+.first .yours{margin:16px 0 0;padding-bottom:0;border-bottom:14px solid transparent;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
 .first .yours.full{display:block}
 .first{padding:18px 20px 20px}
 .nextup{margin:14px 0 16px;font-size:15px;line-height:1.7;color:var(--ink)}
