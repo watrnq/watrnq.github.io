@@ -58,5 +58,7 @@ weight: 170
 ## 資料來源
 
 - [《論語・憲問》](https://zh.wikisource.org/wiki/%E8%AB%96%E8%AA%9E/%E6%86%B2%E5%95%8F%E7%AC%AC%E5%8D%81%E5%9B%9B)，維基文庫
-- [《莊子・大宗師》](https://ctext.org/zhuangzi/great-and-most-honoured-master/zh)，中國哲學書電子化計劃
+- [《論語・里仁》](https://zh.wikisource.org/wiki/%E8%AB%96%E8%AA%9E/%E9%87%8C%E4%BB%81%E7%AC%AC%E5%9B%9B)，維基文庫（父母在，不遠遊）
+- [《莊子・養生主》](https://zh.wikisource.org/wiki/%E8%8E%8A%E5%AD%90/%E9%A4%8A%E7%94%9F%E4%B8%BB)，維基文庫（吾生也有涯）
+- [《莊子・大宗師》](https://ctext.org/zhuangzi/great-and-most-honoured-master/zh)，中國哲學書電子化計劃（相濡以沫）
 - [無毒不丈夫](https://dict.idioms.moe.edu.tw/idiomView.jsp?ID=12585)，教育部《成語典》
