@@ -11,7 +11,7 @@
    =================================================================== */
 
 /* ---------- 1. 基底：色票、重置、版心 ---------- */
-:root{--bg:#0a0710;--ink:#f4edff;--dim:#a593bd;--line:#2c1f3d;--hot:#ff2d78;--cy:#22e0d6;--gold:#ffc54d;--ok:#5ee08a;--bad:#ff6b5e;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root{--bg:#0a0710;--ink:#f4edff;--dim:#a593bd;--faint:#8f7fa8;--onhot:#1c0510;--line:#2c1f3d;--hot:#ff2d78;--cy:#22e0d6;--gold:#ffc54d;--ok:#5ee08a;--bad:#ff6b5e;--mono:"JetBrains Mono",ui-monospace,monospace}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -23,10 +23,10 @@ h1,h2,h3{line-height:1.3;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- 2. 頁首與遊戲卡 ---------- */
-.top{display:flex;align-items:center;gap:12px;padding:20px 0 12px;flex-wrap:wrap}
+.top{display:flex;align-items:center;gap:12px;padding:8px 0 4px;flex-wrap:wrap}
 .mark{font-weight:900;font-size:19px;letter-spacing:.04em}
 .mark b{color:var(--hot)}
-.mark a{color:inherit;text-decoration:none}
+.mark a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:48px;min-width:48px;white-space:pre}
 .top .sp{flex:1}
 .pill{background:#ffffff0d;border:1px solid var(--line);color:var(--dim);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:500}
 .pill.act{color:var(--ink);border-color:#ff2d7866;background:#ff2d7814}
@@ -39,7 +39,7 @@ h1,h2,h3{line-height:1.3;margin:0}
 .gi{width:38px;height:38px;flex:0 0 38px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:#ffffff0d;border:1px solid var(--line)}
 .gt{font-size:15px;font-weight:700;display:flex;align-items:center;gap:7px}
 .gg{font-size:12.5px;color:var(--dim);margin-top:1px}
-.new{font-size:9.5px;font-weight:900;letter-spacing:.1em;background:var(--hot);color:#fff;border-radius:4px;padding:1px 5px}
+.new{font-size:9.5px;font-weight:900;letter-spacing:.1em;background:var(--hot);color:var(--onhot);border-radius:4px;padding:1px 5px}
 
 /* ---------- 3. 分類與連線狀態 ---------- */
 .cats{display:flex;gap:6px;overflow-x:auto;padding:0 0 14px;scrollbar-width:none}
@@ -65,16 +65,18 @@ h1,h2,h3{line-height:1.3;margin:0}
 .edit{position:relative}
 textarea{width:100%;min-height:118px;resize:vertical;background:#0b0712;border:1px solid var(--line);border-radius:14px;color:var(--ink);font-family:inherit;font-size:17px;font-weight:700;line-height:1.65;padding:16px 16px 34px;outline:none;transition:.18s}
 textarea:focus{border-color:#ff2d7877;box-shadow:0 0 0 3px #ff2d7814}
-textarea::placeholder{color:#4e3f64;font-weight:400}
-.cnt{position:absolute;right:14px;bottom:12px;font-size:12px;color:var(--dim)}
+textarea::placeholder,.nickrow input::placeholder{color:var(--faint);opacity:1}
+textarea::placeholder{font-weight:400}
+.cnt{text-align:right;margin-top:6px;font-size:12px;color:var(--dim)}
 .cnt.warn{color:var(--gold)}
 .row{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
-.go{background:linear-gradient(135deg,var(--hot),#ff7a3d);color:#fff;font-weight:900;font-size:16px;padding:13px 30px;border-radius:12px;letter-spacing:.04em;transition:.15s}
+/* 白字在橘色那頭只有 2.59:1，改深色字，漸層不動（261228 r12b，Q142） */
+.go{background:linear-gradient(135deg,var(--hot),#ff7a3d);color:var(--onhot);font-weight:900;font-size:16px;padding:13px 30px;border-radius:12px;letter-spacing:.04em;transition:.15s}
 .go:hover{filter:brightness(1.12)}
 .go:disabled{opacity:.35;cursor:not-allowed;filter:none}
 .ghost{background:transparent;border:1px solid var(--line);color:var(--dim);padding:12px 18px;border-radius:12px;font-size:14px;text-decoration:none;display:inline-block;text-align:center}
 .ghost:hover{color:var(--ink);border-color:#ffffff33}
-.kbd{font-size:12px;color:#5c4c73;margin-left:auto}
+.kbd{font-size:12px;color:var(--faint);margin-left:auto}
 
 /* ---------- 6. 結果與手法拆解 ---------- */
 #result{display:none}
@@ -127,8 +129,9 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .tk:last-child{border-bottom:0}
 .tkd{width:9px;height:9px;border-radius:99px;margin-top:7px;flex:0 0 9px}
 .tkn{font-size:13.5px;font-weight:700}
+.tkn small{margin-left:8px;font-size:12px;font-weight:400;color:var(--dim)}
 .tke{font-size:13px;color:#cbbcdf;line-height:1.6;margin-top:2px}
-.xnote{font-size:12px;color:#5c4c73;margin-top:12px;line-height:1.6;border-top:1px solid var(--line);padding-top:12px}
+.xnote{font-size:12px;color:var(--faint);margin-top:12px;line-height:1.6;border-top:1px solid var(--line);padding-top:12px}
 .tip{display:flex;gap:10px;font-size:14px;color:#d9cdeb;padding:9px 0;line-height:1.6}
 .tip i{font-style:normal;color:var(--gold);flex:0 0 auto}
 .par{margin-top:16px;padding:14px 16px;background:#22e0d60d;border:1px solid #22e0d626;border-radius:12px}
@@ -149,10 +152,10 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .hist{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;align-items:end;height:104px;margin-bottom:6px}
 .hb{background:linear-gradient(180deg,#ff2d78,#8b7bff);border-radius:4px 4px 2px 2px;min-height:2px;transition:height .6s cubic-bezier(.2,.9,.3,1)}
 .hb.me{background:linear-gradient(180deg,var(--gold),#ff7a3d);box-shadow:0 0 12px #ffc54d55}
-.hax{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;font-family:var(--mono);font-size:9.5px;color:#5c4c73;text-align:center}
+.hax{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;font-family:var(--mono);font-size:9.5px;color:var(--faint);text-align:center}
 .pc{margin-top:14px;font-size:13.5px;color:#d9cdeb}
 .pc b{color:var(--gold);font-family:var(--mono);font-size:17px}
-.note{font-size:12px;color:#5c4c73;margin-top:14px;line-height:1.6}
+.note{font-size:12px;color:var(--faint);margin-top:14px;line-height:1.6}
 /* 261224 r6：.optin 從「一個勾選框」變成「暱稱欄位＋匿名開關＋說明」，
    所以主軸改成直向。裡面的兩列各自還是橫的。 */
 .optin{display:flex;flex-direction:column;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
@@ -198,7 +201,7 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .prose th,.prose td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid #ffffff1c}
 .prose th{color:var(--ink);font-weight:700}
 .prose code{font-family:var(--mono);font-size:13px;background:#ffffff0d;border-radius:4px;padding:1px 5px}
-.foot{color:#5c4c73;font-size:12px;text-align:center;margin:28px 0 12px}
+.foot{color:var(--faint);font-size:12px;text-align:center;margin:28px 0 12px}
 .foot a{color:#8b7bff}
 
 /* ===== 261225 r6（g3 英國科學家的研究）===== */
@@ -380,3 +383,20 @@ textarea::placeholder{color:#4e3f64;font-weight:400}
 .form4{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 2px;font-size:13px;color:var(--dim)}
 .form4[hidden]{display:none}
 .form4 .ok{color:var(--ok)}
+
+/* 261228 r12b（Q143，BU-8）：可以點的東西至少 48×48。
+   小膠囊看起來還是原本的大小：上下加透明邊框撐到 48，底色只畫在裡面，框線改用內陰影畫。 */
+.tbtn,.cat{min-height:48px;min-width:48px;border:0 solid transparent;border-width:6px 0;background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--line)}
+.tbtn:hover{border-color:transparent;box-shadow:inset 0 0 0 1px #ffffff33}
+.cat.on{border-color:transparent;background-clip:padding-box;box-shadow:inset 0 0 0 1px #22e0d655}
+a.tbtn{display:inline-flex;align-items:center}
+.cats{gap:8px;padding-bottom:8px}
+.ghost,.linkbtn,.classbox button,.intro .ghost,.duel .dopt,.claim button{min-height:48px;min-width:48px}
+a.ghost{display:inline-flex;align-items:center;justify-content:center}
+.dice{width:48px;height:48px}
+.nickrow input[type=text]{min-height:48px}
+.anonrow{min-height:48px}
+.optin{gap:4px}
+.foot a{display:inline-block;line-height:48px;min-width:48px}
+/* 行內的上下留白不會撐開行距，但可以按的範圍會變大 */
+a[href^="mailto:"]{padding:15px 0}
