@@ -347,6 +347,15 @@ function headForm(raw,q){
   ["夠短",n>=8&&n<=35,n<8?"太短了，讀者猜不到意思。":"超過 35 字。先刪掉不影響意思的字。",0],
   ["一口氣唸完",cl<=4&&se<=2&&!f,f?`「${f}」刪掉，意思一樣。`:"斷太多次了。留一件最重要的事就好。",0]];
 }
+/* 261228 r12b（1-N12）：題目要的不是標題的時候（招牌、廣告、故事第一句、信的主旨），結果頁的話跟著換。
+   只換給人看的字，分數和招名都不動。沒有 byForm 的遊戲、題型是新聞標題的題，原樣傳回。 */
+const typeWord=(g,q)=>(((g&&g.byForm)||[]).find(x=>q&&x.re.test(q.f))||{}).word||"";
+const swapWord=(x,w)=>w?String(x).replace(/還不算標題/g,"還看不懂").replace(/標題組/g,"編輯").replace(/農場標題|標題黨/g,"農場文").replace(/新聞標題/g,"新聞").replace(/你每天看到的標題/g,"你每天看到的句子").replace(/這則新聞/g,"這件事").replace(/標題/g,w):x;
+function swapResult(s,w){
+ if(!w)return s; const f=x=>typeof x==="string"?swapWord(x,w):Array.isArray(x)?x.map(f):x;
+ for(const k of ["tips","rank","gateNote","good","bad","hGrade","form","wink","judges"])if(s[k])s[k]=f(s[k]);
+ s.tricks=s.tricks.map(t=>Object.assign({},t,{e:f(t.e)})); return s;
+}
 /* 字數上限怎麼數：標題照舊，空格也算；廣告、回信、訊息不算空格（主持人看的量測就是這樣數的，「9400 元」不該比「9400元」多一個字）。畫面上的字數框用同一支 */
 const capLen=(g,s)=>CH(g.maxTip?String(s).replace(/\s/g,""):String(s).trim());
 function withCopyRule(g){
@@ -354,6 +363,8 @@ function withCopyRule(g){
  const inner=g.score;
  g.score=function(raw0,q,st){
   /* 半形標點先換成全形再算分，所以打半形不會吃虧；只在畫面上笑一句（主持人要的） */
+  return swapResult(rate(raw0,q,st),typeWord(g,q))};
+ function rate(raw0,q,st){
   const raw=tidy(raw0),s=inner(raw,q,st),c=copied(raw,q);
   const odd=oddWord(String(raw0||""),[(q&&q.b)||"",...((q&&q.notes)||[])].join("　"));
   if(odd)s.wink=odd;else if(toFull(raw0)!==raw0)s.wink=halfJoke(raw0);
@@ -376,7 +387,7 @@ function withCopyRule(g){
   s.tricks.push(trickOf(c===1?"整句照抄素材":"只把素材接起來","silent","neutral","內容是真的，但每個字都是素材原本的，還沒有你的寫法。"));
   s.tips.unshift(c===1?"這是把素材整句貼上來。挑最重要的那件事，換成你自己的說法。":"事實挑對了，但都是原句。試著合成一句，用你平常說話的方式講。");
   s.gateNote=[s.gateNote,`${c===1?"整句照抄素材":"都是素材的原句"}，${(s.appealName||"第一個分數").replace(/\s/g,"")}打了 ${Math.round(f*100)} 折`].filter(Boolean).join("　");
-  return s};
+  return s}
  return g;
 }
 window.GAMES=(a=>{a.forEach(withCopyRule);const push=a.push;a.push=(...g)=>push.apply(a,g.map(withCopyRule));return a})(window.GAMES||[]);

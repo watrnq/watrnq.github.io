@@ -49,7 +49,7 @@ function drawGames(){
   <span class="gg">${esc(g.tag)}</span></span></button>`).join("");
 }
 function drawCats(){
- $("cats").innerHTML=cats().map(c=>`<button class="cat${c===CAT?" on":""}" data-c="${esc(c)}">${esc(c)}<span style="opacity:.45;font-size:11px;margin-left:5px">${c==="全部"?G.topics.length:G.topics.filter(t=>t.c===c).length}</span></button>`).join("");
+ $("cats").innerHTML=cats().map(c=>`<button class="cat${c===CAT?" on":""}" data-c="${esc(c)}">${esc(c)}<span style="font-size:11px;margin-left:5px">${c==="全部"?G.topics.length:G.topics.filter(t=>t.c===c).length}</span></button>`).join("");
 }
 function setGame(id,keep){
  const g=GAMES.find(x=>x.id===id); if(!g)return;
@@ -191,7 +191,7 @@ function render(){
 const KIND=()=>G.kind||"write";
 const KX=()=>{const k=KIND(); if(k==="write")return null;
  const x=(window.KINDS||{})[k]; if(!x)throw new Error("題型 "+k+" 沒有對應的 kind-"+k+".js"); return x};
-function count(){const n=capLen(G,$("input").value);const c=$("cnt");c.textContent=G.maxLen?`${n} / ${G.maxLen} 字`:n+" 字";
+function count(){const n=capLen(G,$("input").value);const c=$("cnt");c.textContent=G.maxLen?`${n} / ${G.maxLen} 字${n>G.maxLen?`，多了 ${n-G.maxLen} 字`:""}`:n+" 字";
  c.className="cnt num"+(G.maxLen&&n>G.maxLen?" warn":"");$("btnGo").disabled=n<4;
  if($("form4"))paintForm($("form4"),G.form&&S.queue.length?G.form($("input").value,G.topics[S.queue[S.i]]):null,n>0)}
 /* 標題的四個條件。還沒寫的時候全部是暗的，寫了才打勾，沒過的不用紅字，免得一開始就像在罵人 */
@@ -219,10 +219,12 @@ function paint(r,q,still){
  if($("wink")){$("wink").hidden=!r.wink;$("wink").textContent=r.wink||""}
  $("bars").innerHTML=r.parts.map(d=>`<div class="bar"><span>${d[0]}</span><div class="track"><div class="fill" style="background:${d[3]}"></div></div><span class="num">${d[1]}/${d[2]}</span></div>`).join("");
  requestAnimationFrame(()=>[...document.querySelectorAll("#bars .fill")].forEach((f,i)=>f.style.width=(r.parts[i][1]/r.parts[i][2]*100)+"%"));
- $("chips").innerHTML=(r.good.map(g=>`<span class="chip p">${esc(g)}</span>`).join("")+r.bad.map(b=>`<span class="chip n">${esc(b)}</span>`).join(""))||`<span class="chip">沒有偵測到任何技巧</span>`;
+ $("chips").innerHTML=(r.good.map(g=>`<span class="chip p">＋ ${esc(g)}</span>`).join("")+r.bad.map(b=>`<span class="chip n">－ ${esc(b)}</span>`).join(""))||`<span class="chip">沒有偵測到任何技巧</span>`;
  $("reach").innerHTML=r.foot(r.appeal,r.truth);
 
  const lvc={good:"var(--ok)",soft:"var(--gold)",hard:"var(--bad)"};
+ /* 圓點只有顏色，看不出紅綠的人分不出來，旁邊寫字（261228 r12b，Q145） */
+ const LVT=G.id==="puddle"?{good:"真的有講",soft:"姿態",hard:"閃躲"}:G.id==="baguwen"?{good:"留著的資訊",soft:"修飾",hard:"讓資訊消失"}:G.id==="science"?{good:"研究事實",soft:"技巧",hard:"研究沒說"}:{good:"正當資訊",soft:"技巧",hard:"操弄"};
  const hc=r.hon>=70?"var(--ok)":r.hon>=40?"var(--gold)":"var(--bad)";
  $("honG").textContent=r.hGrade[0];
  $("honG").style.cssText="width:46px;height:46px;flex:0 0 46px;border-radius:12px;display:grid;place-items:center;font-size:23px;font-weight:900;font-family:var(--mono);background:color-mix(in srgb,"+hc+" 14%,transparent);color:"+hc+";border:1px solid color-mix(in srgb,"+hc+" 40%,transparent)";
@@ -257,7 +259,7 @@ function paint(r,q,still){
  $("tbars").innerHTML+=(can.length?`<div class="claim">引擎只認得一部分講法。你有寫到、它卻沒認出來的，按一下補回來：<br>${can.map(n=>`<button type="button" data-n="${esc(n)}">我有寫「${esc(n)}」</button>`).join("")}</div>`:"")+
   (cl.length?`<div class="claim">你補回了：${cl.map(esc).join("、")}。這只影響你看到的分數，不會上傳。</div>`:"");
  $("trickList").innerHTML=r.tricks.length
-  ? r.tricks.map(k=>`<div class="tk"><div class="tkd" style="background:${lvc[k.lv]}"></div><div><div class="tkn" style="color:${lvc[k.lv]}">${esc(k.n)}</div><div class="tke">${esc(k.e)}</div></div></div>`).join("")
+  ? r.tricks.map(k=>`<div class="tk"><div class="tkd" style="background:${lvc[k.lv]}"></div><div><div class="tkn" style="color:${lvc[k.lv]}">${esc(k.n)}<small>${LVT[k.lv]}</small></div><div class="tke">${esc(k.e)}</div></div></div>`).join("")
   : `<div class="tke" style="padding:10px 0">沒有偵測到明顯的手法。</div>`;
  /* 261225 r6（g3）：真實世界後揭。只有帶 real 資料的遊戲會顯示。
     內容按「這一題實際觸發了哪些跳躍」挑，所以每個人看到的不一樣 ——
@@ -271,7 +273,8 @@ function paint(r,q,still){
   puddle:"🔴 閃躲　🟡 姿態　🟢 真的有講到的事。總分只算平息度，因為語氣誠懇和真的認錯是兩件事。查核表只看你有沒有寫，看不出你會不會做到。",
   science:"🔴 研究沒說的話　🟡 技巧　🟢 你寫出來的研究事實。總分只算流量 —— 相符度不扣總分，因為在真實世界裡，寫得準也不會換到比較多點擊。"
  };
- $("xnote").textContent=XNOTE[G.id]||"🔴 操弄　🟡 技巧　🟢 正當資訊。";
+ const tw=typeWord(G,q); /* 1-N12：不是標題的題，下面這幾句也換掉「標題」 */
+ $("xnote").textContent=swapWord(XNOTE[G.id]||"🔴 操弄　🟡 技巧　🟢 正當資訊。",tw);
  $("judges").innerHTML=r.judges.map(j=>{
   const sc=j[3], col=sc>=7?"var(--ok)":sc>=4?"var(--gold)":"var(--bad)";
   return `<div class="judge"><div class="ava">${j[0]}</div><div style="flex:1;min-width:0"><div class="jname">${esc(j[1])}<span class="jrole">${esc(j[2])}</span><span class="jscore" style="color:${col}">${sc}/10</span></div><div class="jsay">「${esc(pick(j[4][band(sc)]))}」</div></div></div>`;
@@ -297,7 +300,7 @@ function paint(r,q,still){
  const pr=G.score(q.p,q), ar=G.score(q.k,q);
  const line=(r)=>`${r.total} 分　${r.honName||(G.truthLabel||"").replace(/\s+/g,"")||"誠信度"} ${r.hGrade[0]}（${r.hon}）　${r.parts.map(p=>p[0]+" "+p[1]).join(" · ")}`;
  $("parAL").textContent=G.parLabel; $("parT").textContent=q.p; $("parS").textContent=line(pr);
- $("parBL").textContent=G.altLabel; $("altT").textContent=q.k; $("altS").textContent=line(ar);
+ $("parBL").textContent=tw?"誇 張 版（示範操弄手法）":G.altLabel; $("altT").textContent=q.k; $("altS").textContent=line(ar);
  $("btnNext").textContent=S.i>=S.queue.length-1?"看總成績":"下一題";
  $("result").classList.add("on");
  if(window.DUEL)window.DUEL.offer(r,q);
