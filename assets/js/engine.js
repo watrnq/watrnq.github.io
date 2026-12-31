@@ -253,9 +253,13 @@ const usedNotes=(t,q)=>((q&&q.notes)||[]).filter(n=>noteUsed(t,n,q.b)),unusedNot
      dodges(c)  閃躲 [[條件,名稱,扣分,ep,mech,說明]…]
      goods(c)   做對的事 [[條件,名稱,說明]…]
      chips(c)   [[前綴,詞陣列]…]
-     tips(c)    [[條件,一句話]…]，big 是「第一軸高、第二軸低」時放最前面的那句
+     tips(c)    [[條件,一句話]…]，big 是「第一軸高、第二軸低」時放最前面的那句，後面自動接第一個提示；bigDo 是沒有提示時接的動作
      judges(c,a,tr)  [[圖示,名字,說明,0–10,台詞]…]
    gate 看不出在講哪件事時的折扣，預設 .7；素材的詞本來就該不出現的遊戲設 1。 */
+/* 261231 t1r13（Q144，BC-2、BC-3）：「第一軸高、第二軸低」那句挖苦的話，後面一定接一個動作。
+   手機第一個畫面只看得到 tips[0]，以前挖苦的話自己占一格，怎麼改就被擠進「怎麼算的」。
+   動作用原本排第一的提示，會跟著玩家缺的那一項變；沒有提示才用備用的那句。 */
+const jab=(tips,say,act)=>{tips.unshift(say+(tips.shift()||act))};
 const SCALE=["linear-gradient(90deg,#ff2d78,#ff7a3d)","linear-gradient(90deg,#8b7bff,#22e0d6)","linear-gradient(90deg,#ffc54d,#8b7bff)","linear-gradient(90deg,#22e0d6,#5ee08a)"];
 function writeGame(sp){
  const PK=window.PACKS[sp.pack];
@@ -270,7 +274,7 @@ function writeGame(sp){
   const dg=sp.dodges(c),{jumps,truth,tparts}=checklist(sp.items(c).map(x=>[x[0],x[1]?x[2]:0,x[2]]),dg.map(d=>[!!d[0],d[1],d[2]]),gate,-30);
   const tricks=dg.filter(d=>d[0]&&jumps.includes(d[1])).map(d=>trickOf(d[1],d[3],d[4],d[5]())).concat(sp.goods(c).filter(g=>g[0]).map(g=>trickOf(g[1],"verifiable","neutral",g[2]())));
   const tips=sp.tips(c).filter(x=>x[0]).map(x=>typeof x[1]==="function"?x[1]():x[1]);
-  if(appeal>=60&&truth<25)tips.unshift(sp.big); if(!tips.length)tips.push(sp.done);
+  if(appeal>=60&&truth<25)jab(tips,sp.big,sp.bigDo); if(!tips.length)tips.push(sp.done);
   const G=sp.grades,hGrade=truth>=85?["A",G[0]]:truth>=65?["B",G[1]]:truth>=40?["C",G[2]]:truth>=15?["D",G[3]]:truth>=0?["E",G[4]]:["F",G[5]];
   return {total:appeal,appeal,truth,hon:truth,hGrade,jumps,tricks,tparts,tips,appealName:sp.appealName,
    good:sp.chips(c).flatMap(([n,a])=>a.slice(0,2).map(w=>n+"・"+w)),bad:(gate<1?["看不出在講哪件事"]:[]).concat(jumps.map(j=>sp.badName+"・"+j)),

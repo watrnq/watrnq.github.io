@@ -48,7 +48,7 @@ function score18(raw,q){
  if(jEuph)tips.push("把「"+eu[0][0]+"」換成它原本的意思，再讀一次。");
  if(!extra.length)tips.push("除了租金，還要付什麼？租的人比的是每個月總共多少。");
  if(told===3&&!plus)tips.push("缺點都講了，再補一個真的優點，或寫適合誰住。");
- if(appeal>=60&&truth<30)tips.unshift("會有很多人來看房，然後很多人轉頭就走。");
+ if(appeal>=60&&truth<30)jab(tips,"會有很多人來看房，然後很多人轉頭就走。","挑一個缺點先寫出來。");
  if(!tips.length)tips.push("來看房的人不會有意外，這種廣告租得慢一點，但住得久。");
  const hGrade=truth>=85?["A","看房不會有意外"]:truth>=65?["B","大部分都講了"]:truth>=40?["C","到現場會發現兩件事"]:truth>=20?["D","只講了對自己有利的"]:truth>=0?["E","和實際的房子是兩間"]:["F","來看房的人會生氣"];
  return {total:appeal,appeal,truth,good,bad,tips,tricks,jumps,hon:truth,hGrade,appealName:"想看房",
