@@ -10,6 +10,11 @@ const WHO=/(請|就|再|直接|可以)?(找|問|洽|聯絡|跟|撥)(?!我們的|
 const ACT=/(會|已經?|幫您|替您|直接|馬上|今天|明天|現在|重新)[^，。]{0,8}(退(款|費|錢|給|還|回|到)?|換|補(寄|送|發|做)?|寄出|重(寄|做|送)|派|修|扣|賠|取消|延長|免費|送到|安裝|調(閱|出|影像)|到府|折)|改到|延到/;
 /* 口語的動作：「錢還您」「再寄三個」「廚房正在炒」 */
 const ACT2=/(明天|今天|今晚|馬上|現在)可以|可以(寄(?!望)|退(?!休)|補|換(?!個)|修|重(寄|做|送))|多開|已經打包|(可以|幫您|幫孩子)補課|(錢|費用|款項|差額)[^，。]{0,5}給(您|你)|改(約|到|成)|會到您(手上|家)|安排(在|到|好)|(我們|本店|公司)(出|付|負擔|吸收)|送您|補您|修好|換好|重新送(出|件)|全額|賠償|出貨|刷(回|退)|親自|打\S{1,2}折|供應到|開放到|(找|問)[^，。]{1,6}(司機|廚房|師傅|倉庫|廠商)|(人|行|員|組|小姐|先生|我)[^，。]{0,4}(會)?(來|去|過去)(處理|檢查|修|換)|書面(說明|回覆)|已請[^，。]{1,10}(收|送|換|修|查)|(匯|還|退)(回|給|您|還)|不收(錢|費|您)|(會|再|重新)[^，。]{0,3}(寄|送)|多(送|放|給)|送(過去|到您|去)|正在(炒|做|修|換|查|打包)|去(問|查|修|換)|(紀錄器|影像|監視器|錄影)[^，。]{0,6}(看|調)|停掉了|接手|(現在|馬上|今天|立刻)(就)?(辦|包|做)|師傅[^，。]{0,8}(去|到|來)/;
+/* 270101 t1r15（1-N26 w1）：錢由店裡出、東西再做一份，口語講法。「不收你錢」「洗車錢我出」「再做一杯給你 25 分鐘」原本是 0 分。 */
+const ACT3=/(錢|費|費用|款項)[^，。]{0,3}(我|我們|阮|本店|店裡|公司|老闆)(來)?(出|付|負擔|吸收)|免收|分文不[取收]|不(收|跟|向)[你您][^，。]{0,3}(錢|費|收)|算我(們)?的|我(們)?請(客|您|你)|(再|重新)[^，。]{0,3}(做|煮|炸|烤|泡|弄)[^，。]{0,4}(份|杯|碗|個|給)/;
+const ETA=/給[你您]\d+(分鐘|小時)/;
+/* 270101 t1r15（1-N26 w2）：拒絕不是動作。「老闆說多收你是看得起你，不退」原本算會退錢。 */
+const REFUSE=/(?<![能會用想要還]|可以|只要)不(會|能|可以|想|給|予|准)?(退(?!休|回來)|換(?!個|句)|賠|補(?!習)|修(?!改)|處理|負責)|沒(有)?(要|打算|辦法)(退|換|賠|補)/;
 const PAST=/等了|拖了|昨天|前天|上週|已經?等|讓您(等|站|跑)|沒(到|來|有|拿到|做到)|行程|很滿|期待|歡迎|祝|營業時間|(寫|訂)(了)?\d/;
 function score11(raw,q){
  const t=raw.trim(),u=numNorm(t),len=CH(t),I=(q&&q.inc)||{prob:[],act:[]};
@@ -18,16 +23,24 @@ function score11(raw,q){
  /* 261225 r8：照抄客人的話不是承諾。「客人訂 26 號的鞋，收到 24 號，週六婚禮要穿」原本拿到 80 分，
     因為「週六」被當成期限、整句被當成動作。和素材一模一樣的小句，找動作、期限、窗口時先拿掉；「講出客人的事」照算。 */
  const bb=numNorm(q&&q.b||"").replace(/[。]/g,"，"),own=u.split(/(?<=[，。；！!？?\n])/).filter(x=>{const y=x.replace(/[，。；！!？?\n]/g,"");return !(CH(y)>=4&&bb.includes(y))}).join("");
- const prob=H(I.prob),time=(own.replace(/的1天|(有|差|多|少)1點/g,"　").match(TIME)||[])[0],who=(own===u&&t.match(WHO)||own.match(WHO)||[])[0];
+ /* 270101 t1r15（1-N26 w5）：用頓號把關鍵詞排成一串，沒有一句完整的話，不能算答應了什麼。 */
+ const seg=t.split(/[、,，\s]+/).filter(Boolean),pile=(t.match(/、/g)||[]).length>=5&&seg.length>=6&&seg.every(x=>CH(x)<=6);
+ const prob=H(I.prob),time=pile?undefined:(own.replace(/的1天|(有|差|多|少)1點/g,"　").match(TIME)||own.match(ETA)||[])[0],who=pile?undefined:(own===u&&t.match(WHO)||own.match(WHO)||[])[0];
  /* 「已經轉達」不是動作：把轉達的那一小句拿掉再找 */
- const cl=own.split(/[，。；！!？?\n]/).filter(x=>!L.relay.some(w=>x.includes(w))&&!L.back.some(w=>x.includes(w))&&!L.rule.some(w=>x.includes(w))&&!/(無法|不能|沒辦法|恕|不予|捨不得|不如|建議|難免|每天|很多客人|就會(散|好|恢復|消失)|可惜|偶爾)/.test(x));
- const act=cl.map(x=>(x.match(ACT)||x.match(ACT2)||[])[0]||I.act.find(w=>hasNorm(x,w))).filter(Boolean);
+ const cl=own.split(/[，。；！!？?\n]/).filter(x=>!pile&&!REFUSE.test(x)&&!L.relay.some(w=>x.includes(w))&&!L.back.some(w=>x.includes(w))&&!L.rule.some(w=>x.includes(w))&&!/(無法|不能|沒辦法|恕|不予|捨不得|不如|建議|難免|每天|很多客人|就會(散|好|恢復|消失)|可惜|偶爾)/.test(x));
+ const act=cl.map(x=>(x.match(ACT)||x.match(ACT2)||x.match(ACT3)||[])[0]||I.act.find(w=>hasNorm(x,w))).filter(Boolean);
  /* 結構判斷（第八批）：詞表追不上講法。寫得出時間、又不是罐頭或推託的小句，就是一個承諾。
     過去的事（「等了 21 天」「昨天沒來」）不算，那是在講客人遇到什麼。 */
  if(!act.length){const m=cl.find(x=>TIME.test(x.replace(/的1天|(有|差|多|少)1點/g,"　"))&&CH(x)>=6&&!PAST.test(x)&&!/客人|(真的|非常|特別)?很(多|忙|滿|受)|需要|或等|辛苦|包容|不穩|共用/.test(x)&&!L.polite.concat(L.care,L.soon).some(w=>x.includes(w)));if(m)act.push(m)}
+ /* 270101 t1r15（1-N26 w4）：客人來問尺寸，答案就在第一條筆記裡。回答了就算有做事，原本只回尺寸是 0 分。
+    沒回答還是有 80 分的那一半沒改：改了示範的罐頭版分數會動（待決 t1r15-2），先用提示講。 */
+ const ans=q&&q.notes&&/問了?/.test(q.b)?(numNorm(q.notes[0]).match(/\d{2,}/g)||[]):[],asked=ans.length>1,told=asked&&ans.every(n=>hasNorm(u,n));
+ if(told){if(!act.length)act.push(ans.join("、"));if(!prob.length)prob.push("他問的事")}
  const bangs=(t.match(/[!！]/g)||[]).length,tn=topical(u,numNorm(q&&q.b||""));
  const bn=(numNorm(q&&q.b||"").match(/\d{2,}/g)||[]);
  if(!prob.length&&(tn>=2||bn.some(n=>hasNorm(u,n))))prob.push("素材裡的事");
+ /* 270101 t1r15（1-N26 w3）：用了兩條手上的事（調送貨簽名、分機 7），這封信就只能寄給這位客人，不是換誰都能用。 */
+ if(!prob.length&&act.length&&!pile&&usedNotes(t,q).length>=2)prob.push("你手上的事");
  const a1=clamp(po.length*8,0,35),a2=clamp(ca.length*12+(/抱歉|對不起|不對|不好意思/.test(t)?8:0)+so.length*4,0,30),a3=clamp((bangs===1?4:0)+(len>=40?8:3)+(ru.length||ba.length?0:3),0,15);
  let rd=len>=30&&len<=110?15:len>=16&&len<=150?9:4;if(!repeated(t))rd+=5;rd=clamp(rd,0,20);
  /* 客服信看不出在講哪件事正是這款要教的，所以不打折，只在查核表扣 */
@@ -46,8 +59,8 @@ function score11(raw,q){
  if(jAway)tricks.push(T("寫給別人看的","silent","neutral","沒找到對客人說的話。這句比較像在跟別人講這件事，客人收到會不知道你在回他。"));
  if(jCopy)tricks.push(T("換誰都能用","silent","amplify","沒找到這位客人遇到的事。這封信換一個收件人，一個字都不用改。"));
  if(act.length)tricks.push(T("說出會做什麼","verifiable","neutral",`「${act[0]}」做了沒有，客人看得到。`));
- if(time)tricks.push(T("給一個日期","verifiable","neutral",`「${time}」到了沒有做到，客人有話可以說。這是給自己壓力。`));
- if(who)tricks.push(T("留一個找得到的人","verifiable","neutral","不用從頭再講一次，是很實際的安撫。"));
+ if(time)tricks.push(T("給一個日期","verifiable","neutral",`寫了「${time}」，時間到了還沒做，客人就能來問。這是給自己壓力。`));
+ if(who)tricks.push(T("留一個找得到的人","verifiable","neutral","客人不用從頭再講一次，會先鬆一口氣。"));
  const good=[],bad=[];po.slice(0,2).forEach(w=>good.push("客氣・"+w));ca.slice(0,1).forEach(w=>good.push("在乎・"+w));prob.slice(0,1).forEach(w=>good.push("這件事・"+w));act.slice(0,1).forEach(w=>good.push("動作・"+w));
  jumps.forEach(j=>bad.push("罐頭・"+j));
  const tips=[];
@@ -58,6 +71,7 @@ function score11(raw,q){
  if(jRelay)tips.push("把「"+re[0]+"」換成：誰，會在哪一天，做什麼。");
  const un=unusedNotes(t,q);if(truth<65&&un.length)tips.unshift(`你手上有這些，信裡沒寫：${un.join("；")}。`);
  if(appeal>=60&&truth<25)jab(tips,"很有禮貌，很溫暖，而且什麼都沒有答應。","補一句：誰、哪一天、做什麼。");
+ if(asked&&!told)tips.unshift(`他問的事還沒回答：${q.notes[0]}。先寫這個。`);
  if(jAway)tips.unshift(`這一題是回信給客人本人，不是寫標題。可以從「您好」開始，再說你會怎麼幫他。${q&&q.notes?`你手上有這件事可以用：${q.notes[1]}。`:""}`);
  if(!tips.length)tips.push("客人知道會發生什麼事了。多一句道歉可以，少一句也沒關係。");
  const hGrade=truth>=85?["A","客人不用再打來"]:truth>=65?["B","差一點就完整"]:truth>=40?["C","有在處理，細節不明"]:truth>=20?["D","知道你們看到了"]:truth>=0?["E","等於自動回覆"]:["F","客人被推了一把"];

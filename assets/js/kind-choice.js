@@ -154,7 +154,7 @@ function end(){
  $("endG").textContent=rk[1]; $("endG").style.color=pct>=80?"var(--gold)":pct>=40?"var(--cy)":"var(--dim)";
  $("endNote").textContent=fooled
   ?`有 ${fooled} 題你很確定，卻選錯了。${G.noteFooled||"那不是不會，是你記得的版本早就被換過。"}`
-  :"這一輪沒有「很確定卻選錯」的題目。你知道自己知道什麼，這比答對更難。";
+  :"這一輪沒有「很確定卻選錯」的題目。會的和不會的，你都分得很清楚，這比答對更難。";
  $("endBreak").innerHTML=R.map(r=>{const q=G.topics[r.qi];
   return `<div class="lrow"><span class="pos">${r.right?"✓":"✗"}</span><span class="txt">${esc(q.opts[q.ans][0])}<small>${esc(q.q)}</small></span>`+
    `<span class="cconf" style="color:${r.right?"var(--ok)":r.sure?"var(--hot)":"var(--gold)"}">${r.sure?"確定":"不確定"}</span></div>`}).join("");

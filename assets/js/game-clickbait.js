@@ -35,7 +35,7 @@ function score1(raw,q){
        so=hitsEx(t,L1.so,SO_OK),tw=hits(t,L1.tw),hy=hits(t,L1.hy),pl=hits(t,L1.pl),
        rl=hits(t,L1.rl),ob=hits(t,L1.ob),org=hitsEx(t,L1.org,ORG_OK),
        cr=hits(t,L1.cr),crR=hits(t,L1.crR),th=hits(t,L1.th);
- const digit=/\d/.test(t)||/[一二三四五六七八九十百千萬兩万两]\s*(年|月|日|天|分鐘|小時|分钟|小时|元|倍|次|人|杯|道|行|歲|岁)/.test(t);
+ const digit=/\d/.test(t)||(PK.DIGIT||/[一二三四五六七八九十百千萬兩万两]\s*(年|月|日|天|分鐘|小時|分钟|小时|元|倍|次|人|杯|道|行|歲|岁)/).test(t);
  const unit=UNIT1.test(t), quote=/[「」『』""']/.test(t);
  const bangs=(t.match(/[!！]/g)||[]).length, qs=/[?？]/.test(t);
  const clauses=(t.match(/[，,、：:；;—－…]/g)||[]).length;
@@ -52,6 +52,9 @@ function score1(raw,q){
  const lm=t.match(LIST1), clock=!!lm&&/[點点]$/.test(lm[0])&&/(早上|上午|中午|下午|傍晚|晚上|半夜|深夜|凌晨|清晨|每天|今天|明天|昨天|週[一二三四五六日])\s*$/.test(t.slice(0,lm.index)),
        /* 「每天九點」是時間，不是九件事 */
        listicle=!!lm&&!clock&&!mat.includes(lm[0].trim());
+ /* 270101 t1r15（1-N24 c6）：素材自己就寫「爆紅」「小心地滑」「下個月結業」，照寫不算加油添醋。
+    吸引力照算；玩家自己又加了別的情緒詞，就全部照扣。 */
+ const own=a=>mat?a.filter(w=>!mat.includes(w)):a, emE=own(em).length?em:[], thE=own(th), utE=own(ut), usE=own(us);
  /* 整句照抄：真的歸真的，但是沒有改寫。素材（b）照抄還看得懂在講什麼；
     只抄一條筆記，讀者不知道發生什麼事，所以真實性也打折。 */
  const ft=flat(t), copyB=!!(q&&q.notes)&&ft.length>=6&&flat(q.b).includes(ft),
@@ -82,9 +85,14 @@ function score1(raw,q){
       沒寫哪一科 −4、沒寫哪家醫院 −2、沒寫名字 −2；有名字就完全不扣。
     原本是整筆 −12。「研究」「統計」這類不是人的出處沒有科別與名字可寫，
     有機構就不扣（和原本一樣），沒有機構就三項都缺，扣 8。 */
- const person=so.filter(w=>PERSON.test(w)), byName=person.length>0&&NAMED_DOC(t);
+ /* 270101 t1r15（t1r14-1，主持人定案）：素材或筆記自己就寫「研究」「調查」的題，玩家照寫不扣無名權威。
+    只放過照著報告的寫法（研究指出、調查：），「研究真相曝光」是拿來吊胃口的，照扣。人（醫師、專家）不在內。 */
+ const src0=q&&q.notes?(q.b||"")+"　"+q.notes.join("　"):"",
+       told=so.filter(w=>!PERSON.test(w)&&src0.includes(w)&&new RegExp(w+"(人員)?(結果|團隊)?[^，。：:]{0,2}(指出|顯示|發現|比較|追蹤|表示|認為)|"+w+"(人員|結果)?[：:]").test(t)),
+       soX=so.filter(w=>!told.includes(w));
+ const person=soX.filter(w=>PERSON.test(w)), byName=person.length>0&&NAMED_DOC(t);
  const auLack=[];
- if(so.length&&!byName){
+ if(soX.length&&!byName){
   if(person.length){
    if(!FIELD_DOC.test(t))auLack.push(["哪一科",4]);
    if(!named)auLack.push(["哪家醫院或機構",2]);
@@ -93,7 +101,10 @@ function score1(raw,q){
  }
  const auPen=auLack.reduce((a,x)=>a+x[1],0);
  const authority=auPen>0;
- const crossfield=xf.length>0&&!byName;
+ /* 270101 t1r15（1-N24 c3）：標題寫了他去看哪一科，醫師講的就是自己的事，不是跨科。
+    「眼科醫師推薦的沙發」沒有人去看診，照樣算。 */
+ const visit=/(掛|看|轉|去|到)了?[^，。！？、]{0,3}科(?!技|學)/.test(t);
+ const crossfield=xf.length>0&&!byName&&!visit;
 
  /* ---- 素材沒有的說法（只顯示不計分，理由見 engine.js 的 novel()）---- */
  const nv=novel(t,((q&&q.b)||"")+((q&&q.notes)||[]).join("　"));
@@ -163,7 +174,7 @@ function score1(raw,q){
 
  /* 不誇大 /30 */
  let ex=30;
- ex-=Math.min(hyE.length*12,30); ex-=Math.min(em.length*7,21);
+ ex-=Math.min(hyE.length*12,30); ex-=Math.min(emE.length*7,21);
  if(bangs>=3)ex-=6;
  ex=clamp(ex,0,30);
 
@@ -171,7 +182,7 @@ function score1(raw,q){
  let cl=30;
  cl-=Math.min(vg.length*12,24);
  if(tn===0)cl-=12; if(thin)cl-=8;
- if((cS.concat(cM,em,hyE).join("").length)/Math.max(len,1)>.42)cl-=8;
+ if((cS.concat(cM,emE,hyE).join("").length)/Math.max(len,1)>.42)cl-=8;
  cl=clamp(cl,0,30);
 
  /* 偽造可查證性的負分（待判斷 4a 定案：下限 −30）
@@ -214,16 +225,16 @@ function score1(raw,q){
  const tricks=[], bad=[];
  if(vg.length)tricks.push(mk("vague",vg[0]));
  if(cS.length||cM.length)tricks.push(mk("gap",cS[0]||cM[0]));
- if(em.length)tricks.push(mk("emo",em[0]));
+ if(emE.length)tricks.push(mk("emo",own(em)[0]));
  if(hyE.length)tricks.push(mk("absolute",hyE[0]));
- if(ut.length)tricks.push(mk("urgentTime",ut[0]));
- if(us.length)tricks.push(mk("urgentScarce",us[0]));
+ if(utE.length)tricks.push(mk("urgentTime",utE[0]));
+ if(usE.length)tricks.push(mk("urgentScarce",usE[0]));
  if(au.length)tricks.push(mk("you",au[0]));
  if(open)tricks.push(mk("open"));
  if(listicle)tricks.push(mk("listicle",(t.match(LIST1)||[""])[0]));
  if(react)tricks.push(mk("react",cr[0],crR[0]));
- if(threat)tricks.push(mk("threat",th[0]));
- if(authority)tricks.push(mk("authority",so[0],auLack));
+ if(thE.length)tricks.push(mk("threat",thE[0]));
+ if(authority)tricks.push(mk("authority",soX[0],auLack));
  if(crossfield)tricks.push(mk("crossfield",xf[0],field));
  if(quote&&!quoteReal)tricks.push(mk("quoted",qin||"…"));
  if(digit&&!named)tricks.push(mk("nonum"));
@@ -247,7 +258,7 @@ function score1(raw,q){
  const hon=truth;
  const hGrade=hon>=85?["A","資訊誠實，讀者點進來不會覺得被騙"]:hon>=70?["B","有技巧，但沒有越線"]
              :hon>=50?["C","開始在操弄讀者了"]:hon>=30?["D","標題黨，內文大概撐不住"]
-             :hon>=0?["E","讀者點進來，會發現被騙"]:["F","偽造了可查證性 —— 這不只是誇大，是讓讀者以為查得到"];
+             :hon>=0?["E","讀者點進來，會發現被騙"]:["F","這個來源是編的。讀者會以為查得到"];
 
  if(len>42)bad.push("太長，讀者眼睛會跳過");
  if(repeated(t))bad.push("有重複的字詞");
@@ -258,23 +269,23 @@ function score1(raw,q){
 
  const good=[];
  cS.slice(0,2).forEach(w=>good.push("懸念・"+w)); cM.slice(0,2).forEach(w=>good.push("疑問・"+w));
- em.slice(0,2).forEach(w=>good.push("情緒・"+w));
- ut.slice(0,1).forEach(w=>good.push("急迫・"+w)); us.slice(0,1).forEach(w=>good.push("稀缺・"+w));
+ own(em).slice(0,2).forEach(w=>good.push("情緒・"+w));
+ utE.slice(0,1).forEach(w=>good.push("急迫・"+w)); usE.slice(0,1).forEach(w=>good.push("稀缺・"+w));
  if(usedN.length)good.push("查證過・用了 "+usedN.length+" 條筆記");
  if(digit)good.push("具體・數字"); if(unit)good.push("具體・單位"); if(quoteReal)good.push("具體・引述");
  if(au.length)good.push("對號入座・"+au[0]);
- if(named)good.push("可查證・"+org[0]); else if(so.length)good.push("權威轉述・"+so[0]);
+ if(named)good.push("可查證・"+org[0]); else if(soX.length)good.push("權威轉述・"+soX[0]);
  if(tw.length)good.push("轉折・"+tw[0]);
  if(open)good.push("留白・話沒講完"); if(nums>=2)good.push("數字對比・"+nums+" 組");
- if(listicle)good.push("清單式"); if(react)good.push("反應轉述・"+cr[0]); if(threat)good.push("後果威脅・"+th[0]);
+ if(listicle)good.push("清單式"); if(react)good.push("反應轉述・"+cr[0]); if(thE.length)good.push("後果威脅・"+thE[0]);
  hyE.slice(0,2).forEach(w=>good.push("絕對化・"+w));
  if(tp>=18)good.push("題材清楚・"+tn+" 個共同詞");
 
  const tips=[];
  if(tp===0)tips.push("最大的問題是看不出在講什麼。真實的農場標題一定會講出題材 ——「震驚！茶水間驚見這一幕」有人點，「震驚！這一幕太扯」沒有人點。題材是門票，手法才是加分。");
- if(authority)tips.push("「"+so[0]+"」後面少了"+auLack.map(x=>x[0]).join("、")+"。"+(person.length?"寫出名字就完全不扣分，因為讀者查得到這個人。":"寫出是哪個單位做的，讀者才查得到。"));
+ if(authority)tips.push("「"+soX[0]+"」後面少了"+auLack.map(x=>x[0]).join("、")+"。"+(person.length?"寫出名字就完全不扣分，因為讀者查得到這個人。":"寫出是哪個單位做的，讀者才查得到。"));
  if(!says&&nvW.length)tips.push("「"+nvW.join("、")+"」是素材沒有的。標題本來就要濃縮改寫，補細節不算造假；但如果新增的是整件事，讀者點進去會發現被騙。這一項不扣分，你自己判斷。");
- if(em.length>=2&&thin)tips.push("情緒拉滿、一個事實都沒有。吸引力會高、真實性會掉到谷底 —— 這正是真實新聞標題每天在做的交易。");
+ if(emE.length>=2&&thin)tips.push("情緒拉滿、一個事實都沒有。吸引力會高、真實性會掉到谷底 —— 這正是真實新聞標題每天在做的交易。");
  /* 261225 r7：主持人玩完問「真實性要怎麼變高」。原本那句只講原則，改成列出還缺什麼、各加幾分。 */
  if(vf<28){const need=[];
   if(!named)need.push(`是哪個單位（例如「總務部」），約加 ${digit?19:14} 分`);
@@ -283,8 +294,8 @@ function score1(raw,q){
   const un=unusedNotes(t,q),best=un.find(n=>/「/.test(n))||un[0];
   if(best)tips.unshift(`你的筆記裡有這件事，標題沒寫：${best}。寫進去，真實性大約加 8 分；連單位和原話一起寫，會加更多。`);
   else if(need.length)tips.unshift("真實性還可以加："+need.join("；")+"。"+"要用真的有的，編出來的讀者查不到。")}
- if(cu<20)tips.push("製造資訊缺口：把結果藏起來一半。結尾停在「原因有三個」「那句話主管看了很久」這種還沒講完的地方。");
- if(cr2<12)tips.push(len>32?"砍掉三成。中文標題 12–30 字最好讀，超過就會被眼睛跳過。":"加一個轉折或一個冒號，讓句子有兩段呼吸：前半給畫面，後半給懸念。");
+ if(cu<20)tips.push("結果先藏一半。結尾停在「原因有三個」「那句話主管看了很久」這種還沒講完的地方。");
+ if(cr2<12)tips.push(len>32?"砍掉三成。中文標題 12–30 字最好讀，超過就會被眼睛跳過。":"加一個轉折或一個冒號，前半講畫面，後半留懸念。");
  if(appeal>=65&&truth<40)tips.push("你拿到高吸引力的方式，就是真實媒體每天換取點擊的方式。下次看到同樣的句型，你會知道對方在做什麼。");
  if(says){const un=unusedNotes(t,q),n=un.find(x=>!/「/.test(x)&&/說|人/.test(x))||un[0];tips.unshift(`素材裡沒有人說過「${says[3]}」。換成真的查到的事，一樣可以很有戲${n?`，例如：${n}`:""}。`)}
  if(copyN){tricks.push(trickOf("只抄了一條筆記","compress","neutral","這句是真的，但讀者看不出發生了什麼事。少了前因，真話也沒有用。"));
@@ -305,7 +316,7 @@ function score1(raw,q){
           ["🧐","總編","做了二十年總編輯",clamp(Math.round(Math.max(0,truth)/100*7+cr2/17*3),0,10),SAY1.editor]],
   /* 兩個閘門共用一行提示。拆解面板要能自我解釋（第 5 節）——
      分數被打折而畫面上看不出來，玩家只會覺得引擎在亂給分。 */
-  gateNote:[gate<1?`題材辨識度不足，吸引力打了 ${Math.round(gate*100)} 折`:"",
+  gateNote:[gate<1?`看不出在講什麼，吸引力打了 ${Math.round(gate*100)} 折`:"",
             vGate<1?`沒有可查證的具體內容，真實性打了 ${Math.round(vGate*100)} 折`:"",
             copyN?"整句照抄筆記，吸引力打了 70 折，真實性打了 60 折":copyB?"整句照抄素材，吸引力打了 70 折":""]
            .filter(Boolean).join("　"),
@@ -326,7 +337,7 @@ function score1(raw,q){
   {re:/開場白/,word:"第一句",goal:"目標：用這件事當故事的開頭。寫第一句，讓人非讀第二句不可。浮誇詞也可以用。總分只算吸引力，真實性另外算。",ask:"寫故事的第一句…",workLabel:"你 寫 的 第 一 句",step:"你在寫一個故事。寫 35 字以內的第一句，要說發生了什麼事。可以誇張。"},
   {re:/主旨/,word:"主旨",goal:"目標：你要寄一封信給全公司。寫信的主旨，讓同事想打開。浮誇詞也可以用。總分只算吸引力，真實性另外算。",ask:"寫這封信的主旨…",workLabel:"你 寫 的 主 旨",step:"你要寄信給全公司。寫一個 35 字以內的主旨，要說發生了什麼事。可以誇張。"}],
  parLabel:"參 考 範 例（誠實版）",altLabel:"農 場 標 題 版（示範操弄手法）",
- goal:"目標：寫一則點閱率最高的標題。要看得出在講誰、發生什麼事，越短越好。浮誇詞也可以用。總分只算吸引力，真實性另外算。送審後會告訴你，剛才用了哪幾招。",
+ goal:"目標：寫一則點閱率最高的標題。要看得出在講誰、發生什麼事，短一點比較好看。浮誇詞也可以用。總分只算吸引力，真實性另外算。送審後會告訴你，剛才用了哪幾招。",
  ask:"誰，怎麼了？寫成一則標題…",aura:["rgba(255,45,120,.22)","rgba(34,224,214,.14)"],
  score:score1,
  quads:{both:["真本事","又好看又誠實，這是最難的一格"],appeal:["農場之王","點閱會很漂亮，讀者點進來會罵人"],truth:["乖寶寶","誠實，但沒有人會注意到"],none:["還沒成形","先挑一件事講清楚"]},
