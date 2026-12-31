@@ -47,7 +47,7 @@ function score12(raw,q){
  if(!date)tips.push("加上日期或第幾期。");
  if(!eff.length)tips.push("想一下：照著錯的做的人，現在會怎樣？把那件事寫進去。");
  if(!own)tips.push("一句「是我們寫錯」就夠了。");
- if(appeal>=60&&truth<25)tips.unshift("這則更正做到了：沒有人會發現你更正過。");
+ if(appeal>=60&&truth<25)jab(tips,"這則更正做到了：沒有人會發現你更正過。","把寫錯的那個字寫出來。");
  if(!tips.length)tips.push("錯的、對的、哪一天、誰會受影響，一段講完。");
  const hGrade=truth>=85?["A","看過舊版的人會知道要改"]:truth>=60?["B","講清楚了，少一點線索"]:truth>=35?["C","知道有改，不知道改哪"]:truth>=10?["D","只說有更新"]:truth>=0?["E","等於沒有更正"]:["F","連有沒有寫錯都看不出來"];
  return {total:appeal,appeal,truth,good,bad,tips,tricks,jumps,hon:truth,hGrade,appealName:"低調度",

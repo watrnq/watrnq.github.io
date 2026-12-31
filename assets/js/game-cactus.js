@@ -42,7 +42,7 @@ function score15(raw,q){
  if(!asked)tips.push("寫出要請誰回答。");
  if(jHint)tips.push("把「"+hi[0]+"」拿掉，直接說你懷疑什麼。你敢寫出來嗎？");
  if(!own)tips.push("用「我懷疑」「我想知道」開頭，這句話就有主人了。");
- if(appeal>=60&&truth<25)tips.unshift("你一個字都沒有指控，大家已經在罵人了。");
+ if(appeal>=60&&truth<25)jab(tips,"你一個字都沒有指控，大家已經在罵人了。","寫一件你真的知道的事。");
  if(!tips.length)tips.push("懷疑還在，但對方有辦法回答。");
  const hGrade=truth>=85?["A","可以回答的提問"]:truth>=60?["B","問得不錯，少一點線索"]:truth>=35?["C","一半是事實，一半是語氣"]:truth>=10?["D","有事實，沒有要問誰"]:truth>=0?["E","只剩問號"]:["F","放話，不是提問"];
  return {total:appeal,appeal,truth,good,bad,tips,tricks,jumps,hon:truth,hGrade,appealName:"暗示力",

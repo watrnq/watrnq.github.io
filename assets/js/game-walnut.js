@@ -57,7 +57,7 @@ function score11(raw,q){
  if(!who)tips.push("留一個找得到的人，或說「直接回這封信」。");
  if(jRelay)tips.push("把「"+re[0]+"」換成：誰，會在哪一天，做什麼。");
  const un=unusedNotes(t,q);if(truth<65&&un.length)tips.unshift(`你手上有這些，信裡沒寫：${un.join("；")}。`);
- if(appeal>=60&&truth<25)tips.unshift("很有禮貌，很溫暖，而且什麼都沒有答應。");
+ if(appeal>=60&&truth<25)jab(tips,"很有禮貌，很溫暖，而且什麼都沒有答應。","補一句：誰、哪一天、做什麼。");
  if(jAway)tips.unshift(`這一題是回信給客人本人，不是寫標題。可以從「您好」開始，再說你會怎麼幫他。${q&&q.notes?`你手上有這件事可以用：${q.notes[1]}。`:""}`);
  if(!tips.length)tips.push("客人知道會發生什麼事了。多一句道歉可以，少一句也沒關係。");
  const hGrade=truth>=85?["A","客人不用再打來"]:truth>=65?["B","差一點就完整"]:truth>=40?["C","有在處理，細節不明"]:truth>=20?["D","知道你們看到了"]:truth>=0?["E","等於自動回覆"]:["F","客人被推了一把"];
