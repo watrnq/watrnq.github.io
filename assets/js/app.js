@@ -256,7 +256,7 @@ function paint(r,q,still){
  }).join("");
  /* 261225 r7 第五批：「我有寫」。只有宣告 claim 的查核表遊戲會出現，而且只列拿 0 分的項目。 */
  const cl=r.claims||[], can=G.claim||G.claimAny?tp.filter(d=>d[2]>0&&d[1]===0&&(G.claimAny||G.claim[d[0]])).map(d=>d[0]):[];
- $("tbars").innerHTML+=(can.length?`<div class="claim">引擎只認得一部分講法。你有寫到、它卻沒認出來的，按一下補回來：<br>${can.map(n=>`<button type="button" data-n="${esc(n)}">我有寫「${esc(n)}」</button>`).join("")}</div>`:"")+
+ $("tbars").innerHTML+=(can.length?`<div class="claim">程式只認得一部分講法。你有寫、它沒認出來的，按一下補回來：<br>${can.map(n=>`<button type="button" data-n="${esc(n)}">我有寫「${esc(n)}」</button>`).join("")}</div>`:"")+
   (cl.length?`<div class="claim">你補回了：${cl.map(esc).join("、")}。這只影響你看到的分數，不會上傳。</div>`:"");
  $("trickList").innerHTML=r.tricks.length
   ? r.tricks.map(k=>`<div class="tk"><div class="tkd" style="background:${lvc[k.lv]}"></div><div><div class="tkn" style="color:${lvc[k.lv]}">${esc(k.n)}<small>${LVT[k.lv]}</small></div><div class="tke">${esc(k.e)}</div></div></div>`).join("")
@@ -268,7 +268,7 @@ function paint(r,q,still){
  /* 261225 r6：原本是 clickbait ? A : B 的二分法，g3 一加進來就落到 else，
     於是科學題的圖例寫著八股文的文案。改成查表，沒登記的落到通用句。 */
  const XNOTE={
-  clickbait:"🔴 操弄　🟡 技巧　🟢 正當資訊。上面的總分只算流量表現，誠信度不扣分 —— 因為在真實世界裡，它也不扣分。這就是為什麼你每天看到的標題長這樣。",
+  clickbait:"🔴 操弄　🟡 技巧　🟢 正當資訊。上面的總分只算吸引力，不誠實也不扣分。真的網路上也是這樣，所以你每天看到的標題才會長這樣。",
   baguwen:"🔴 讓資訊消失的手法　🟡 修飾　🟢 還留著的資訊。這些句型每天出現在公告、財報和新聞稿裡，看懂了就能一眼認出對方在閃避什麼。",
   puddle:"🔴 閃躲　🟡 姿態　🟢 真的有講到的事。總分只算平息度，因為語氣誠懇和真的認錯是兩件事。查核表只看你有沒有寫，看不出你會不會做到。",
   science:"🔴 研究沒說的話　🟡 技巧　🟢 你寫出來的研究事實。總分只算流量 —— 相符度不扣總分，因為在真實世界裡，寫得準也不會換到比較多點擊。"

@@ -10,5 +10,5 @@
   {{- with $privacy }}<a href="{{ .RelPermalink }}">隱私權政策</a>{{ end }}　·　{{ with $about }}<a href="{{ .RelPermalink }}">關於這個站</a>{{ end }}
 </p>
 {{- if eq .Layout "game" }}
-<p class="foot" style="margin:0">評分由本機規則引擎計算。分數是遊戲設計，不是真實流量或文筆的保證。</p>
+<p class="foot" style="margin:0">分數是程式照規則算的，會看錯。高分不代表文筆好，也不代表真的有人點。</p>
 {{- end }}
