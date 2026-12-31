@@ -87,7 +87,7 @@ function score9(raw,q){
  if(!con.length)tips.push("把素材裡的缺點寫進去。讀者才知道自己會不會踩到。");
  if(!unfit.length)tips.push("寫一句「哪種人不用買」。只有真的在替讀者想的人才寫得出來。");
  if(!use.length)tips.push("講你用了多久、在哪裡用。用一次和用一個月，是不一樣的意見。");
- if(appeal>=60&&truth<30)tips.unshift("這篇讀起來像朋友推薦，但朋友會告訴你他有收錢。");
+ if(appeal>=60&&truth<30)jab(tips,"這篇讀起來像朋友推薦，但朋友會告訴你他有收錢。","第一句就寫你拿了什麼。");
  if(!tips.length)tips.push("該講的都講了，而且還像人話。這種業配讀者不會生氣。");
 
  const hGrade=truth>=85?["A","讀者拿到了做決定要的東西"]:truth>=65?["B","有講，漏了一兩項"]:truth>=45?["C","講了一半"]
