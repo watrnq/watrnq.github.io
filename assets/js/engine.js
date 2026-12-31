@@ -362,6 +362,20 @@ function swapResult(s,w){
 }
 /* 字數上限怎麼數：標題照舊，空格也算；廣告、回信、訊息不算空格（主持人看的量測就是這樣數的，「9400 元」不該比「9400元」多一個字）。畫面上的字數框用同一支 */
 const capLen=(g,s)=>CH(g.maxTip?String(s).replace(/\s/g,""):String(s).trim());
+/* 貼素材再接罐頭話（270101 r12c，主持人同意 r12b-2、r12c-2）：第一軸打 7 折。
+   算的情形：素材整段貼了兩次；或是有素材原句、罐頭話至少兩句、罐頭話不比自己寫的少、兩種加起來三句以上，而且自己寫的是 0 句（或素材整段都貼了）。
+   罐頭話用那一款詞庫裡 2 到 10 個字的詞認。數字是「小句裡有多少是詞庫的字才算罐頭」：0 是有就算；ferry 的公文詞老實寫也會用到，要一半以上。
+   只套量過有這個漏洞的款。量法：writing-arena_backup/tool/270101_r12c_canned.js */
+const CANNED={marble:0,walnut:0,button:0,ferry:.5,puddle:0,science:0,teacup:0,raisin:0,kettle:0,pickle:0,willow:0};
+const plainCh=s=>String(s||"").replace(/[^\u3400-\u9fffA-Za-z0-9]/g,""),lexWords=x=>typeof x==="string"?[x]:x&&typeof x==="object"?Object.values(x).flatMap(lexWords):[];
+function cannedPaste(g,raw,q){
+ const min=CANNED[g.id];if(min===undefined||!q||!q.b)return false;
+ if(!g._lex){const P=Object.values(window.PACKS||{}).find(p=>p&&p.topics===g.topics)||{};g._lex=lexWords([P.lex||[],P.euph||[]]).map(plainCh).filter(x=>CH(x)>=2&&CH(x)<=10).sort((a,b)=>CH(b)-CH(a))}
+ const cut=s=>String(s).split(/[，。；：！？!?\n、「」]/).map(plainCh).filter(x=>CH(x)>=2),R=[q.b,...(q.notes||[])].map(plainCh),F=plainCh(raw);
+ if(R[0]&&F.split(R[0]).length>2)return true;
+ let a=0,b=0,o=0;for(const x of cut(raw)){if(R.some(r=>r.includes(x))){a++;continue}
+  let y=x;for(const w of g._lex)y=y.split(w).join("");const n=CH(x)-CH(y);n>0&&n>=CH(x)*min?b++:o++}
+ return a>0&&b>=2&&b>=o&&b+o>=3&&(!o||cut(q.b).every(x=>F.includes(x)))}
 function withCopyRule(g){
  if(!g||g.kind!=="write"||typeof g.score!=="function")return g;
  const inner=g.score;
@@ -379,6 +393,9 @@ function withCopyRule(g){
   if(over>0){const cut=Math.min(20,over*2); s.appeal=s.total=Math.max(0,s.appeal-cut);
    s.gateNote=[s.gateNote,`超過 ${g.maxLen} 字，${(s.appealName||"吸引力").replace(/\s/g,"")}少 ${cut} 分`].filter(Boolean).join("　");
    s.tips.unshift(`多了 ${over} 個字。${g.maxTip||`標題超過 ${g.maxLen} 字，讀者容易跳過。先刪掉不影響意思的字。`}`)}
+  if(!c&&cannedPaste(g,raw,q)){s.appeal=s.total=Math.round(s.appeal*.7);
+   s.gateNote=[s.gateNote,`題目原句加上現成的話，${(s.appealName||"吸引力").replace(/\s/g,"")}打了 70 折`].filter(Boolean).join("　");
+   s.tips.unshift("這裡大多是題目原句和現成的話。挑一件素材裡的事，用你的話講一次。")}
   if(g.form){const F=s.form=g.form(raw0,q),all=F.every(x=>x[1]);
    if(!F[0][1]){s.appeal=s.total=Math.min(s.appeal,39);s.rank=["還不算標題","看的人不知道在講什麼"];s.tips.unshift(F[0][2]);s.gateNote=[s.gateNote,"沒講主角，吸引力最多 39"].filter(Boolean).join("　")}
    else if(!F[1][1]){s.appeal=s.total=Math.round(s.appeal*.8);s.tips.unshift(F[1][2]);s.gateNote=[s.gateNote,"沒說發生什麼事，吸引力打了 80 折"].filter(Boolean).join("　")}
