@@ -3,14 +3,24 @@
 
     params.adsenseClient 留空時只輸出佔位框，不載任何外部 script。
     這一點比舊版乾淨：舊版把廣告碼整段註解在 index.html 裡，
-    因為 artifact 的 CSP 會擋掉外部 script；模板化之後不需要那個妥協。  */ -}}
+    因為 artifact 的 CSP 會擋掉外部 script；模板化之後不需要那個妥協。
+
+    270101 t1r15（1-N23）：教室模式（網址 ?class=1）不載入廣告，整個廣告位拿掉。
+    是不是教室模式要到瀏覽器才知道，所以廣告的 script 改成確定不是教室才加進頁面。
+    寫死的 <script src> 不行：瀏覽器會先去抓，抓完才輪到程式判斷。
+    送審時如果 Google 說找不到廣告碼，改用 ads.txt 或 meta 標籤驗證，不要把 script 寫死回來。  */ -}}
 <div id="adSlot" style="margin:32px 0 0;padding-top:20px;border-top:1px solid var(--line)">
-  <div style="font-size:10px;letter-spacing:.2em;color:#4e3f64;margin-bottom:8px">廣 告</div>
+  <div style="font-size:10px;letter-spacing:.2em;color:var(--faint);margin-bottom:8px">廣 告</div>
   <div id="adBox" style="min-height:90px">
   {{- with site.Params.adsenseClient }}
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ . }}" crossorigin="anonymous"></script>
     <ins class="adsbygoogle" style="display:block" data-ad-client="{{ . }}" data-ad-slot="{{ site.Params.adsenseSlot }}" data-ad-format="auto" data-full-width-responsive="true"></ins>
-    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    <script>
+    if(new URLSearchParams(location.search).get("class")==="1")document.getElementById("adSlot").remove();
+    else{
+      var a=document.createElement("script");a.async=true;a.crossOrigin="anonymous";a.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+{{ . }};document.head.appendChild(a);
+      (window.adsbygoogle=window.adsbygoogle||[]).push({});
+    }
+    </script>
   {{- end }}
   </div>
 </div>

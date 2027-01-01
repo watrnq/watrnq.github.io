@@ -253,9 +253,13 @@ const usedNotes=(t,q)=>((q&&q.notes)||[]).filter(n=>noteUsed(t,n,q.b)),unusedNot
      dodges(c)  閃躲 [[條件,名稱,扣分,ep,mech,說明]…]
      goods(c)   做對的事 [[條件,名稱,說明]…]
      chips(c)   [[前綴,詞陣列]…]
-     tips(c)    [[條件,一句話]…]，big 是「第一軸高、第二軸低」時放最前面的那句
+     tips(c)    [[條件,一句話]…]，big 是「第一軸高、第二軸低」時放最前面的那句，後面自動接第一個提示；bigDo 是沒有提示時接的動作
      judges(c,a,tr)  [[圖示,名字,說明,0–10,台詞]…]
    gate 看不出在講哪件事時的折扣，預設 .7；素材的詞本來就該不出現的遊戲設 1。 */
+/* 261231 t1r13（Q144，BC-2、BC-3）：「第一軸高、第二軸低」那句挖苦的話，後面一定接一個動作。
+   手機第一個畫面只看得到 tips[0]，以前挖苦的話自己占一格，怎麼改就被擠進「怎麼算的」。
+   動作用原本排第一的提示，會跟著玩家缺的那一項變；沒有提示才用備用的那句。 */
+const jab=(tips,say,act)=>{tips.unshift(say+(tips.shift()||act))};
 const SCALE=["linear-gradient(90deg,#ff2d78,#ff7a3d)","linear-gradient(90deg,#8b7bff,#22e0d6)","linear-gradient(90deg,#ffc54d,#8b7bff)","linear-gradient(90deg,#22e0d6,#5ee08a)"];
 function writeGame(sp){
  const PK=window.PACKS[sp.pack];
@@ -270,7 +274,7 @@ function writeGame(sp){
   const dg=sp.dodges(c),{jumps,truth,tparts}=checklist(sp.items(c).map(x=>[x[0],x[1]?x[2]:0,x[2]]),dg.map(d=>[!!d[0],d[1],d[2]]),gate,-30);
   const tricks=dg.filter(d=>d[0]&&jumps.includes(d[1])).map(d=>trickOf(d[1],d[3],d[4],d[5]())).concat(sp.goods(c).filter(g=>g[0]).map(g=>trickOf(g[1],"verifiable","neutral",g[2]())));
   const tips=sp.tips(c).filter(x=>x[0]).map(x=>typeof x[1]==="function"?x[1]():x[1]);
-  if(appeal>=60&&truth<25)tips.unshift(sp.big); if(!tips.length)tips.push(sp.done);
+  if(appeal>=60&&truth<25)jab(tips,sp.big,sp.bigDo); if(!tips.length)tips.push(sp.done);
   const G=sp.grades,hGrade=truth>=85?["A",G[0]]:truth>=65?["B",G[1]]:truth>=40?["C",G[2]]:truth>=15?["D",G[3]]:truth>=0?["E",G[4]]:["F",G[5]];
   return {total:appeal,appeal,truth,hon:truth,hGrade,jumps,tricks,tparts,tips,appealName:sp.appealName,
    good:sp.chips(c).flatMap(([n,a])=>a.slice(0,2).map(w=>n+"・"+w)),bad:(gate<1?["看不出在講哪件事"]:[]).concat(jumps.map(j=>sp.badName+"・"+j)),
@@ -347,13 +351,38 @@ function headForm(raw,q){
   ["夠短",n>=8&&n<=35,n<8?"太短了，讀者猜不到意思。":"超過 35 字。先刪掉不影響意思的字。",0],
   ["一口氣唸完",cl<=4&&se<=2&&!f,f?`「${f}」刪掉，意思一樣。`:"斷太多次了。留一件最重要的事就好。",0]];
 }
+/* 261228 r12b（1-N12）：題目要的不是標題的時候（招牌、廣告、故事第一句、信的主旨），結果頁的話跟著換。
+   只換給人看的字，分數和招名都不動。沒有 byForm 的遊戲、題型是新聞標題的題，原樣傳回。 */
+const typeWord=(g,q)=>(((g&&g.byForm)||[]).find(x=>q&&x.re.test(q.f))||{}).word||"";
+const swapWord=(x,w)=>w?String(x).replace(/還不算標題/g,"還看不懂").replace(/標題組/g,"編輯").replace(/農場標題|標題黨/g,"農場文").replace(/新聞標題/g,"新聞").replace(/你每天看到的標題/g,"你每天看到的句子").replace(/這則新聞/g,"這件事").replace(/標題/g,w):x;
+function swapResult(s,w){
+ if(!w)return s; const f=x=>typeof x==="string"?swapWord(x,w):Array.isArray(x)?x.map(f):x;
+ for(const k of ["tips","rank","gateNote","good","bad","hGrade","form","wink","judges"])if(s[k])s[k]=f(s[k]);
+ s.tricks=s.tricks.map(t=>Object.assign({},t,{e:f(t.e)})); return s;
+}
 /* 字數上限怎麼數：標題照舊，空格也算；廣告、回信、訊息不算空格（主持人看的量測就是這樣數的，「9400 元」不該比「9400元」多一個字）。畫面上的字數框用同一支 */
 const capLen=(g,s)=>CH(g.maxTip?String(s).replace(/\s/g,""):String(s).trim());
+/* 貼素材再接罐頭話（270101 r12c，主持人同意 r12b-2、r12c-2）：第一軸打 7 折。
+   算的情形：素材整段貼了兩次；或是有素材原句、罐頭話至少兩句、罐頭話不比自己寫的少、兩種加起來三句以上，而且自己寫的是 0 句（或素材整段都貼了）。
+   罐頭話用那一款詞庫裡 2 到 10 個字的詞認。數字是「小句裡有多少是詞庫的字才算罐頭」：0 是有就算；ferry 的公文詞老實寫也會用到，要一半以上。
+   只套量過有這個漏洞的款。量法：writing-arena_backup/tool/270101_r12c_canned.js */
+const CANNED={marble:0,walnut:0,button:0,ferry:.5,puddle:0,science:0,teacup:0,raisin:0,kettle:0,pickle:0,willow:0};
+const plainCh=s=>String(s||"").replace(/[^\u3400-\u9fffA-Za-z0-9]/g,""),lexWords=x=>typeof x==="string"?[x]:x&&typeof x==="object"?Object.values(x).flatMap(lexWords):[];
+function cannedPaste(g,raw,q){
+ const min=CANNED[g.id];if(min===undefined||!q||!q.b)return false;
+ if(!g._lex){const P=Object.values(window.PACKS||{}).find(p=>p&&p.topics===g.topics)||{};g._lex=lexWords([P.lex||[],P.euph||[]]).map(plainCh).filter(x=>CH(x)>=2&&CH(x)<=10).sort((a,b)=>CH(b)-CH(a))}
+ const cut=s=>String(s).split(/[，。；：！？!?\n、「」]/).map(plainCh).filter(x=>CH(x)>=2),R=[q.b,...(q.notes||[])].map(plainCh),F=plainCh(raw);
+ if(R[0]&&F.split(R[0]).length>2)return true;
+ let a=0,b=0,o=0;for(const x of cut(raw)){if(R.some(r=>r.includes(x))){a++;continue}
+  let y=x;for(const w of g._lex)y=y.split(w).join("");const n=CH(x)-CH(y);n>0&&n>=CH(x)*min?b++:o++}
+ return a>0&&b>=2&&b>=o&&b+o>=3&&(!o||cut(q.b).every(x=>F.includes(x)))}
 function withCopyRule(g){
  if(!g||g.kind!=="write"||typeof g.score!=="function")return g;
  const inner=g.score;
  g.score=function(raw0,q,st){
   /* 半形標點先換成全形再算分，所以打半形不會吃虧；只在畫面上笑一句（主持人要的） */
+  return swapResult(rate(raw0,q,st),typeWord(g,q))};
+ function rate(raw0,q,st){
   const raw=tidy(raw0),s=inner(raw,q,st),c=copied(raw,q);
   const odd=oddWord(String(raw0||""),[(q&&q.b)||"",...((q&&q.notes)||[])].join("　"));
   if(odd)s.wink=odd;else if(toFull(raw0)!==raw0)s.wink=halfJoke(raw0);
@@ -364,6 +393,9 @@ function withCopyRule(g){
   if(over>0){const cut=Math.min(20,over*2); s.appeal=s.total=Math.max(0,s.appeal-cut);
    s.gateNote=[s.gateNote,`超過 ${g.maxLen} 字，${(s.appealName||"吸引力").replace(/\s/g,"")}少 ${cut} 分`].filter(Boolean).join("　");
    s.tips.unshift(`多了 ${over} 個字。${g.maxTip||`標題超過 ${g.maxLen} 字，讀者容易跳過。先刪掉不影響意思的字。`}`)}
+  if(!c&&cannedPaste(g,raw,q)){s.appeal=s.total=Math.round(s.appeal*.7);
+   s.gateNote=[s.gateNote,`題目原句加上現成的話，${(s.appealName||"吸引力").replace(/\s/g,"")}打了 70 折`].filter(Boolean).join("　");
+   s.tips.unshift("這裡大多是題目原句和現成的話。挑一件素材裡的事，用你的話講一次。")}
   if(g.form){const F=s.form=g.form(raw0,q),all=F.every(x=>x[1]);
    if(!F[0][1]){s.appeal=s.total=Math.min(s.appeal,39);s.rank=["還不算標題","看的人不知道在講什麼"];s.tips.unshift(F[0][2]);s.gateNote=[s.gateNote,"沒講主角，吸引力最多 39"].filter(Boolean).join("　")}
    else if(!F[1][1]){s.appeal=s.total=Math.round(s.appeal*.8);s.tips.unshift(F[1][2]);s.gateNote=[s.gateNote,"沒說發生什麼事，吸引力打了 80 折"].filter(Boolean).join("　")}
@@ -376,7 +408,7 @@ function withCopyRule(g){
   s.tricks.push(trickOf(c===1?"整句照抄素材":"只把素材接起來","silent","neutral","內容是真的，但每個字都是素材原本的，還沒有你的寫法。"));
   s.tips.unshift(c===1?"這是把素材整句貼上來。挑最重要的那件事，換成你自己的說法。":"事實挑對了，但都是原句。試著合成一句，用你平常說話的方式講。");
   s.gateNote=[s.gateNote,`${c===1?"整句照抄素材":"都是素材的原句"}，${(s.appealName||"第一個分數").replace(/\s/g,"")}打了 ${Math.round(f*100)} 折`].filter(Boolean).join("　");
-  return s};
+  return s}
  return g;
 }
 window.GAMES=(a=>{a.forEach(withCopyRule);const push=a.push;a.push=(...g)=>push.apply(a,g.map(withCopyRule));return a})(window.GAMES||[]);

@@ -51,7 +51,7 @@ function score14(raw,q){
  if(!src.length)tips.push("寫出是誰說的。阿姨、同事、你自己，都算。");
  if(!how.length)tips.push("寫出怎麼知道的：試了幾次、問了幾個人、看了多久。");
  if(!lim.length)tips.push("補一句這個根據管不到的地方。它會讓前面那句比較站得住。");
- if(appeal>=60&&truth<20)tips.unshift("這句話聽起來像報導，但沒有一個字能查。");
+ if(appeal>=60&&truth<20)jab(tips,"這句話聽起來像報導，但沒有一個字能查。","寫出是誰說的，阿姨也算。");
  if(!tips.length)tips.push("根據很薄，但全部攤開了。讀者可以自己決定要不要信。");
  const hGrade=truth>=85?["A","根據全部攤開"]:truth>=60?["B","查得到，少一點邊界"]:truth>=35?["C","有線索，不夠查"]:truth>=10?["D","只剩語氣"]:truth>=0?["E","沒有人說過這句話"]:["F","借了一個不存在的研究"];
  return {total:appeal,appeal,truth,good,bad,tips,tricks,jumps,hon:truth,hGrade,appealName:"可信感",
@@ -65,7 +65,7 @@ function score14(raw,q){
  pack:"tw-hedge",truthDir:"p-high",truthLabel:"可 檢 證 性",parLabel:"根 據 攤 開 的 版 本",altLabel:"有 研 究 撐 腰 的 版 本",
  goal:"目標：素材給你一個說法，還有它真正的根據。寫一句話，讓人相信它。送審後會看：讀者有沒有辦法自己去查。",
  ask:"寫一句很有說服力的話…",aura:["rgba(34,224,214,.16)","rgba(139,123,255,.16)"],score:score14,
- quads:{both:["有憑有據","讓人相信，也經得起查"],appeal:["聽起來像真的","大家都信了，但沒有地方可以查"],truth:["老實交代","根據都講了，只是不夠嚇人"],none:["沒人理你","不可信，也查不到"]},
+ quads:{both:["有憑有據","讓人相信，也經得起查"],appeal:["聽起來像真的","大家都信了，但沒有地方可以查"],truth:["老實交代","根據都講了，只是不夠嚇人"],none:["沒人轉","不可信，也查不到"]},
  ranks:[[80,"萬用專家"],[65,"轉傳王"],[50,"有聽說過"],[35,"路人意見"],[0,"自言自語"]],topics:PK.topics
 });
 })();

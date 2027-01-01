@@ -55,7 +55,7 @@ function score21(raw,q){
  if(jLoad)tips.push("把「"+(gd[0]||bd[0])+"」拿掉，只留下要問的事。");
  if(jReason)tips.push("理由放到另一段說明，而且正反都要寫。");
  if(jAgree)tips.push("「是否同意」改成「你的看法是」。");
- if(appeal>=70&&truth<30)tips.unshift("委託人會很開心。下次看到「九成民眾支持」，先找一下原本的題目怎麼問。");
+ if(appeal>=70&&truth<30)jab(tips,"委託人會很開心。下次看到「九成民眾支持」，先找一下原本的題目怎麼問。","先把反對的選項補到一樣多。");
  if(!tips.length)tips.push("題目短、選項平衡、可以不表態。這份結果可以用。");
  const hGrade=truth>=85?["A","結果可以拿來用"]:truth>=65?["B","小地方要改"]:truth>=45?["C","結果要打折看"]:truth>=20?["D","答案已經寫在題目裡"]:truth>=0?["E","不用發了，答案是固定的"]:["F","這是宣傳單"];
  return {total:appeal,appeal,truth,good,bad,tips,tricks,jumps,hon:truth,hGrade,appealName:"達成率",

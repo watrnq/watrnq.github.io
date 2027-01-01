@@ -54,7 +54,7 @@ function open(){
   <p class="dmat">素材：${esc(b.q.b)}</p><div class="dtext">${esc(t)}</div><div class="lbl">他 用 了 哪 一 招 ？</div>
   <div id="dOpts">${b.opts.map(o=>`<button type="button" class="dopt" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div><div id="dAns" aria-live="polite"></div>`;
  el.querySelectorAll(".dopt").forEach(x=>x.onclick=()=>{
-  const hit=x.dataset.o===b.ans; el.querySelectorAll(".dopt").forEach(y=>{y.disabled=true;if(y.dataset.o===b.ans)y.classList.add("ok");else if(y===x)y.classList.add("no")});
+  const hit=x.dataset.o===b.ans; el.querySelectorAll(".dopt").forEach(y=>{y.disabled=true;if(y.dataset.o===b.ans){y.classList.add("ok");y.textContent="✓ "+y.dataset.o}else if(y===x){y.classList.add("no");y.textContent="✗ "+y.dataset.o}});
   const more=b.bad.filter(k=>k!==b.hit).map(k=>k.n), nm=n=>(n||"").replace(/\s+/g,"");
   $("dAns").innerHTML=`<p class="dans"><b>${hit?"被你看穿了。":"這次他贏了。"}</b>${b.hit?`答案是「${esc(b.ans)}」。${esc(b.hit.e)}`:"這句沒找到操弄手法，他老實寫的。"}</p>
    ${more.length?`<p class="dnote">他還用了：${more.map(esc).join("、")}</p>`:""}

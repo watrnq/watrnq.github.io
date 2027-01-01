@@ -7,14 +7,20 @@
    編號 K 定案：排程要離 g1 遠。 */
 (function(){
 const PK=window.PACKS["tw-calm"], B=window.PACKS["tw-headline"], L=B.lex, SC=PK.say;
+/* 261228 r12b（1-N14）：吊胃口多半不靠「真相」「內幕」，靠的是把答案拿走。
+   只在找不到結果的時候才看這幾種形狀，所以有把話講完的標題不會被誤會：
+   問句、只說「一件事／一個決定」不說是哪件、叫人看下去、只寫別人的反應、停在某個瞬間。 */
+const HANG0=/為什麼|後來呢|不是[^，]{1,8}也不是|[？?]\s*$/; /* 這幾種就算寫了結果也是在吊 */
+const HANG=/[？?]\s*$|什麼|多少錢|哪來|從哪|為什麼|後來呢|(一|這|那|某)(個|件|句|樣)?[^，。\d]{0,3}(事|決定|動作|舉動|選擇|消息|客人|東西|反應|變化|關鍵|細節|秘密|話|步)(?!情況)|(這麼|這樣)(做|說)|看完|先看|往下看|要注意|別驚訝|是重點|才是重點|答案|有話要說|搖頭|不想提|不敢(說|提)|說話了?$|好消息|壞消息|弄反|都錯了|那一(秒|刻|天|瞬間)|瞬間|不是[^，]{1,6}也不是|不一樣(?=，|$)|最特別|翻身|和[^，]{1,6}有關|跟[^，]{1,6}有關|(家裡|你家|大家)都有/;
 /* 數字用整個數字比，素材沒有的數字要標出來（RULES 第 23 節 gg） */
 const nums=s=>(String(s).match(/\d+(\.\d+)?/g)||[]);
 function score17(raw,q){
  const t=raw.trim(), len=CH(t), I=(q&&q.inc)||{who:[],res:[],lim:[]}, F=(q&&q.fact)||"";
  const who=hitsN(t,I.who),res=hitsN(t,I.res),lim=hitsN(t,I.lim);
  const em=hits(t,L.em),hy=hits(t,L.hy),vg=hits(t,L.vg),cS=hits(t,L.cS),th=hits(t,L.th),cr=hits(t,L.cr),crR=hits(t,L.crR);
- const heat=[...new Set([...em,...th,...crR.filter(w=>cr.length||em.includes(w)),...hy.filter(w=>!/^(一定)$/.test(w)),...hits(t,["怒","暴增","暴漲","驚險","驚見","喊停","飆破","嚇壞","慘了","吐出","變天","走入歷史","哭喊","閃辭"])])];
+ const heat=[...new Set([...em,...th,...crR.filter(w=>cr.length||em.includes(w)),...hy.filter(w=>!/^(一定)$/.test(w)),...hits(t,["怒","暴增","暴漲","驚險","驚見","喊停","飆破","嚇壞","慘了","跳腳","炸裂","炸開","滴血","腿軟","沒命","要死了","氣到","氣炸","哭了","哭暈","抓狂","火大","吐出","變天","走入歷史","哭喊","閃辭"])])];
  const tease=[...new Set([...vg,...cS,...hits(t,["這句話","這個數字","這個價","這個位子","這個後果","這個動作","這樣說","重大消息","說出原因","原因是","秘密","內幕","找到了","是這個"])])];
+ if(!tease.length){const m=t.match(HANG0)||(res.length?null:t.match(HANG));if(m)tease.push(m[0])}
  const bangs=(t.match(/[!！]/g)||[]).length, tn=topical(t,F), clauses=(t.match(/[，、：；]/g)||[]).length;
  const made=nums(t).filter(n=>!nums(F).includes(n)&&!cnNums(F).includes(n)&&!nums(q&&q.p).includes(n));
  /* ===== 還想點 ===== */

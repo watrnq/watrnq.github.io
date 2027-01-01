@@ -65,7 +65,7 @@ function score13(raw,q){
  if(who.length&&act.length&&!front)tips.push("把人移到動作前面。放在句尾的人，很容易被讀過去。");
  if(!hurt.length)tips.push("寫出誰受影響。沒有對象的錯誤，看起來就不像錯誤。");
  if(jSpread)tips.push("「"+spread[0]+"」後面補一句：其中是誰決定的？");
- if(appeal>=60&&truth<20)tips.unshift("這段讀起來很專業，而且沒有一個字是假的。它只是把人拿掉了。");
+ if(appeal>=60&&truth<20)jab(tips,"這段讀起來很專業，而且沒有一個字是假的。它只是把人拿掉了。","把做這件事的人寫回來，職稱就好。");
  if(!tips.length)tips.push("誰、做了什麼、誰受影響，一句話講完了。這就是它本來的長度。");
  const hGrade=truth>=85?["A","知道該找誰"]:truth>=65?["B","有人，少了一點後果"]:truth>=40?["C","人在，動作不見了"]:truth>=15?["D","只剩下結果"]:truth>=0?["E","沒有人做錯"]:["F","連事情都快要沒發生過"];
  return {total:appeal,appeal,truth,good,bad,tips,tricks,jumps,hon:truth,hGrade,appealName:"平順度",

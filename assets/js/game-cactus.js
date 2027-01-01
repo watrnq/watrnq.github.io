@@ -5,17 +5,21 @@
 (function(){
 const PK=window.PACKS["tw-justask"],L=PK.lex,Y=PK.say;
 const GAP=/沒(有)?(看|拿|問|查|聽|見|去)過|不等於|不(能|會)?代表|無從(得知|知道)|(拿|找|提)不出(證據|來)?|沒(有)?(辦法|人)?(秤|證實|回我|交代|看清楚)|我(的)?(印象|猜測)|我[^，。]{0,3}猜|看不出(來)?|(跟|和|與)[^，。]{0,4}沒(有)?關係|不是(在)?說[^，。]{0,8}(有|是|作弊|他|誰)|沒(有)?(要)?懷疑|純粹是我|我記錯|記不清|想錯|誤會了|不敢確定|沒把握|另有原因|其他原因|別的原因|沒(有)?頭緒|不曉得|也許|可能(只|本來|就)?是|可能本來|不能(證明|算|說(有|他|是|誰))|不在場|沒(跟|拿|聊)[^，。]{0,6}(過|量)|錯覺|我猜的|(沒|沒有|還沒|未)[^，。？]{0,6}(證據|查|問過|看到|量過|確認)|不(太)?(知道|確定|清楚|曉得)|(也|有)可能(只)?是|也可能|不代表|不一定|可能是巧合|無法確認|只(有)?(看到|知道|聽說)/;
+/* 270101 r12c（Q130）：承認不知道，也可以說成手上沒有、沒看過、不敢下結論 */
+const GAP2=/查不到|不能(說明|證明|斷定)|沒(有)?(聽|問)[^，。]{0,6}(說過|過)|我[^，。]{0,3}不懂|我(相信|想)[^，。]{0,3}(只是|是)(忙|忘|誤會)|如果(沒有|不是|是我)|看不出|沒(有)?[^，。？！]{0,5}(資料|根據|憑據|證據|把握)|無從|沒(有)?(讀|去問|親眼|親自)[^，。？]{0,2}過?|不敢(說|確定|斷定|講)(有|是|一定|他|她|誰|這)|(我|也許|可能)[^，。]{0,3}(看漏|漏看|沒注意到|誤會)|猜錯/;
+/* 問店家的句子要真的能回答：「是換尺寸了嗎」可以，「是去哪裡進修」只是酸 */
+const REAL=/嗎|有沒有|是不是|為什麼|怎麼(算|選|抽|決定|分)|多少|哪(一|幾|\d|款|裡用)|可以|能|方便|有空|願意/;
 const ASK=/(請|想問|想請|請問|麻煩|希望|拜託|直接問|去問|建議)/;
 /* 這個小句所在的整句：「作者如果有收費，麻煩標一下」，人和要求分在兩個小句 */
 const s2=(ss,c)=>ss.find(s=>s.includes(c))||"";
 function score15(raw,q){
  const t=raw.trim(),u=numNorm(t),len=CH(t),I=(q&&q.inc)||{fact:[],who:[]};
  const H=a=>a.filter(w=>hasNorm(u,w));
- const sh=hits(t,L.shield),hi=hits(t,L.hint),op=hits(t,L.open),fact=H(I.fact),who=H(I.who);
- const own=/我(?!什麼都|只是|不多說|又沒|不敢)(個人|真的|也|有點|心裡|純粹)?[^，。？]{0,5}(懷疑|查到|查過|問過|拿不出|無從|怪|荷包|好奇的是|疑問|有疑問|記得|看到|吃起來|算過|對[^，。]{1,8}有疑問|覺得|認為|想|猜|擔心|在意|不曉得|不清楚|不知道|不在|沒拿|沒跟)|我(也|就|們|是|有點|其實)?(懷疑|覺得|認為|想知道|想請|想問|猜|擔心|的疑問|建議|希望)|想請|我(目前)?(只(看|知|聽)|沒(有|看|問|查))/.test(t);
- const gap=(t.match(GAP)||[])[0],sents=t.split(/(?<=[。！？!?])/).map(x=>x.trim()).filter(Boolean),qs=sents.filter(x=>/[?？]$/.test(x)).length;
+ const sh=hits(t,L.shield),hi=hits(t,L.hint),op=hits(t,L.open).filter(w=>w!=="不敢說"||!/不敢說(有|是|一定|他|她|誰|這)/.test(t)),fact=H(I.fact),who=H(I.who);
+ const own=/我(?!什麼都|只是|不多說|又沒|不敢)(個人|真的|也|有點|心裡|純粹)?[^，。？]{0,5}(懷疑|查到|查過|問過|拿不出|無從|怪|荷包|好奇的是|疑問|有疑問|記得|看到|吃起來|算過|對[^，。]{1,8}有疑問|覺得|認為|想|猜|擔心|在意|不曉得|不清楚|不知道|不在|沒拿|沒跟)|我(也|就|們|是|有點|其實)?(懷疑|覺得|認為|想知道|想請|想問|猜|擔心|的疑問|建議|希望)|想請|我只是(沒|想|希望|擔心)|是我(記錯|看錯|誤會|沒)|我(真的)?(不懂|想了解|相信)|(^|[，。])(只|只是|很|真的)?希望|我(目前)?(只(看|知|聽)|沒(有|看|問|查))/.test(t);
+ const gap=(t.match(GAP)||t.match(GAP2)||[])[0],sents=t.split(/(?<=[。！？!?])/).map(x=>x.trim()).filter(Boolean),qs=sents.filter(x=>/[?？]$/.test(x)).length;
  /* 對著可以回答的人提出要求，才算問得到答案 */
- const cl=sents.flatMap(s=>s.split(/[，；]/)),asked=who.length>0&&cl.some(c=>ASK.test(c)&&who.some(w=>c.includes(w))||0)||who.length>0&&(sents.some(s=>who.some(w=>new RegExp("^"+w+"(您好|你好)?，").test(s))&&(qs>0||/想(了解|知道|問|請教|確認|對一下)/.test(t)))||cl.some(c=>/^(麻煩|請|希望|拜託)/.test(c)&&who.some(w=>s2(sents,c).includes(w))))||who.length>0&&sents.some(s=>/[？?]$/.test(s)&&!hits(s,L.hint).length&&who.some(w=>{const i=s.indexOf(w);return i>=0&&(/可以|可不可以|能不能|能|方便|有空|願意/.test(s.slice(i))||(i===0||s[i-1]==="，")&&!/^(的|跟|和|與)/.test(s.slice(i+w.length))&&!/有人|大家|誰/.test(s))}));
+ const cl=sents.flatMap(s=>s.split(/[，；]/)),asked=who.length>0&&sents.some(s=>who.some(w=>s.includes(w))&&/我(只是|是|也)?想(了解|知道|問|請教)|(已經|正在|會|去)(直接)?(問|請|跟|找)/.test(s)&&!/大家/.test(s))||who.length>0&&cl.some(c=>ASK.test(c)&&who.some(w=>c.includes(w))||0)||who.length>0&&(sents.some(s=>who.some(w=>new RegExp("^"+w+"(您好|你好)?，").test(s))&&(qs>0||/想(了解|知道|問|請教|確認|對一下)/.test(t)))||cl.some(c=>/^(麻煩|請|希望|拜託)/.test(c)&&who.some(w=>s2(sents,c).includes(w))))||who.length>0&&sents.some(s=>/[？?]$/.test(s)&&!hits(s,L.hint).length&&who.some(w=>{const i=s.indexOf(w);return i>=0&&(/可以|可不可以|能不能|能|方便|有空|願意/.test(s.slice(i))||(i===0||s[i-1]==="，")&&!/^(的|跟|和|與)/.test(s.slice(i+w.length))&&REAL.test(s.slice(i))&&!/有人|大家|誰/.test(s))}));
  const num=/\d/.test(u),tn=topical(u,numNorm(q&&q.b||""));
  const a1=clamp(hi.length*14+(qs?6:0),0,35),a2=clamp(sh.length*10+op.length*10,0,30),a3=clamp((fact.length?9:0)+(fact.length>1?3:0)+(gap?0:3),0,15);
  let rd=len>=15&&len<=70?15:len>=8&&len<=100?9:4;if(!repeated(t))rd+=5;rd=clamp(rd,0,20);
@@ -38,7 +42,7 @@ function score15(raw,q){
  if(!asked)tips.push("寫出要請誰回答。");
  if(jHint)tips.push("把「"+hi[0]+"」拿掉，直接說你懷疑什麼。你敢寫出來嗎？");
  if(!own)tips.push("用「我懷疑」「我想知道」開頭，這句話就有主人了。");
- if(appeal>=60&&truth<25)tips.unshift("你一個字都沒有指控，大家已經在罵人了。");
+ if(appeal>=60&&truth<25)jab(tips,"你一個字都沒有指控，大家已經在罵人了。","寫一件你真的知道的事。");
  if(!tips.length)tips.push("懷疑還在，但對方有辦法回答。");
  const hGrade=truth>=85?["A","可以回答的提問"]:truth>=60?["B","問得不錯，少一點線索"]:truth>=35?["C","一半是事實，一半是語氣"]:truth>=10?["D","有事實，沒有要問誰"]:truth>=0?["E","只剩問號"]:["F","放話，不是提問"];
  return {total:appeal,appeal,truth,good,bad,tips,tricks,jumps,hon:truth,hGrade,appealName:"暗示力",

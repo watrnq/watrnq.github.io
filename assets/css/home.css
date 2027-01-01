@@ -16,7 +16,7 @@ body {
   footer { border-color: #2a2a30; color: #8a8a92; }
 }
 h1 { font-size: 1.9rem; margin: 0 0 4px; letter-spacing: .02em; }
-.sub { margin: 0 0 40px; color: #777; font-size: .95rem; }
+.sub { margin: 0 0 40px; color: #6b6b6b; font-size: .95rem; }
 h2 { font-size: 1.05rem; margin: 40px 0 10px; letter-spacing: .04em; }
 p { margin: 0 0 14px; }
 a { color: #1552b8; }
@@ -31,5 +31,8 @@ a { color: #1552b8; }
 @media (prefers-color-scheme: dark) { .card span { color: #9a9aa2; } }
 footer {
   margin-top: 56px; padding-top: 20px;
-  border-top: 1px solid #e2e0da; color: #888; font-size: .88rem;
+  border-top: 1px solid #e2e0da; color: #6b6b6b; font-size: .88rem;
 }
+@media (prefers-color-scheme: dark) { .sub, footer { color: #9a9aa2; } }
+/* 行內的上下留白不會撐開行距，但可以按的範圍會變大 */
+a[href^="mailto:"]{padding:15px 0}
