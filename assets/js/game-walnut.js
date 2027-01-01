@@ -23,9 +23,11 @@ function score11(raw,q){
  /* 261225 r8：照抄客人的話不是承諾。「客人訂 26 號的鞋，收到 24 號，週六婚禮要穿」原本拿到 80 分，
     因為「週六」被當成期限、整句被當成動作。和素材一模一樣的小句，找動作、期限、窗口時先拿掉；「講出客人的事」照算。 */
  const bb=numNorm(q&&q.b||"").replace(/[。]/g,"，"),own=u.split(/(?<=[，。；！!？?\n])/).filter(x=>{const y=x.replace(/[，。；！!？?\n]/g,"");return !(CH(y)>=4&&bb.includes(y))}).join("");
- /* 270101 t1r15（1-N26 w5）：用頓號把關鍵詞排成一串，沒有一句完整的話，不能算答應了什麼。 */
+ /* 270101 t1r15（1-N26 w5）：用頓號把關鍵詞排成一串，沒有一句完整的話，不能算答應了什麼。
+    270101 duet（1-N33，主持人：調輕一點）：原本時間、找誰也一起不算，堆詞從 100 掉到 25。
+    現在只有「會做什麼」不算，時間和找誰照算，另外扣 15（「只排關鍵詞」），堆得再滿也是 55，低於寫清楚的回信。 */
  const seg=t.split(/[、,，\s]+/).filter(Boolean),pile=(t.match(/、/g)||[]).length>=5&&seg.length>=6&&seg.every(x=>CH(x)<=6);
- const prob=H(I.prob),time=pile?undefined:(own.replace(/的1天|(有|差|多|少)1點/g,"　").match(TIME)||own.match(ETA)||[])[0],who=pile?undefined:(own===u&&t.match(WHO)||own.match(WHO)||[])[0];
+ const prob=H(I.prob),time=(own.replace(/的1天|(有|差|多|少)1點/g,"　").match(TIME)||own.match(ETA)||[])[0],who=(own===u&&t.match(WHO)||own.match(WHO)||[])[0];
  /* 「已經轉達」不是動作：把轉達的那一小句拿掉再找 */
  const cl=own.split(/[，。；！!？?\n]/).filter(x=>!pile&&!REFUSE.test(x)&&!L.relay.some(w=>x.includes(w))&&!L.back.some(w=>x.includes(w))&&!L.rule.some(w=>x.includes(w))&&!/(無法|不能|沒辦法|恕|不予|捨不得|不如|建議|難免|每天|很多客人|就會(散|好|恢復|消失)|可惜|偶爾)/.test(x));
  const act=cl.map(x=>(x.match(ACT)||x.match(ACT2)||x.match(ACT3)||[])[0]||I.act.find(w=>hasNorm(x,w))).filter(Boolean);
@@ -50,8 +52,9 @@ function score11(raw,q){
  const jAway=!prob.length&&!act.length&&!time&&!who&&!po.length&&!ca.length&&!/[您你我咱]|抱歉|對不起|不好意思|謝|請|哈囉|親愛的/.test(t);
  const jRelay=re.length>0&&!act.length,jBack=ba.length>0,jRule=ru.length>0&&!act.length,jSoon=so.length>0&&!time,jCopy=!prob.length&&len>0&&!jAway;
  const {jumps,fk,truth,tparts}=checklist([["講出客人的事",prob.length?25:0,25],["會做什麼",act.length?30:0,30],["什麼時候",time?25:0,25],["找誰",who?20:0,20]],
-  [[jRelay,"轉達就結束",10],[jBack,"叫客人自己來",8],[jRule,"拿規定擋",6],[jSoon,"沒有日期的盡快",6],[jCopy,"換誰都能用",0]],gate,-30);
+  [[pile,"只排關鍵詞",15],[jRelay,"轉達就結束",10],[jBack,"叫客人自己來",8],[jRule,"拿規定擋",6],[jSoon,"沒有日期的盡快",6],[jCopy,"換誰都能用",0]],gate,-30);
  const T=trickOf,tricks=[];
+ if(pile)tricks.push(T("只排關鍵詞","silent","compress","一串關鍵詞裡沒有一句完整的話，客人看不出你到底會做什麼。把其中一個寫成「我會在哪天做什麼」。"));
  if(jRelay)tricks.push(T("轉達就結束","silent","compress",`「${re[0]}」聽起來有人在處理。但是誰、做什麼、什麼時候，都沒有說。`));
  if(jBack)tricks.push(T("叫客人自己來","silent","compress",`「${ba[0]}」把下一步交還給來抱怨的人。`));
  if(jRule)tricks.push(T("拿規定擋","silent","compress",`「${ru[0]}」沒說是哪一條規定，客人就沒有東西可以討論。`));
